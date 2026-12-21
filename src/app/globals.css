@@ -263,3 +263,26 @@ body { isolation: isolate; }
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+
+/* Collapsible binder picker */
+.binder-picker { align-items: center; }
+.binder-toggle.game {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
+  color: var(--gold);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 500;
+}
+.binder-toggle.game:hover, .binder-toggle.game[aria-expanded="true"] {
+  border-color: var(--gold);
+  background: #472238;
+}
+.binder-picker button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.binder-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.binder-options[hidden] { display: none; }
+.binder-summary { overflow-wrap: anywhere; }

@@ -12,6 +12,7 @@ export default function Home() {
   const [games, setGames] = useState<Game[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [gameId, setGameId] = useState("all");
+  const [bindersExpanded, setBindersExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [artist, setArtist] = useState("all");
@@ -60,9 +61,13 @@ export default function Home() {
     </section>
     <section className="collection">
       <div className="sectionHead"><div><p className="eyebrow">COLLECTION</p><h2>Explore the binders</h2></div><span className="muted">{games.length} {games.length === 1 ? "game" : "games"}</span></div>
-      <div className="gameRow">
-        <button className={gameId === "all" ? "game active" : "game"} onClick={() => setGameId("all")}>All games</button>
-        {games.map(g => <button key={g.id} className={gameId === g.id ? "game active" : "game"} onClick={() => setGameId(g.id)}>{g.name}</button>)}
+      <div className="gameRow binder-picker">
+        <button type="button" className={gameId === "all" ? "game active" : "game"} aria-pressed={gameId === "all"} onClick={() => setGameId("all")}>All games</button>
+        <button type="button" className="game binder-toggle" aria-expanded={bindersExpanded} aria-controls="binder-options" aria-label={bindersExpanded ? "Hide binders" : "Show binders"} onClick={() => setBindersExpanded(open => !open)}>{bindersExpanded ? "−" : "+"}</button>
+        <div className="binder-options" id="binder-options" hidden={!bindersExpanded}>
+          {games.map(g => <button type="button" key={g.id} className={gameId === g.id ? "game active" : "game"} aria-pressed={gameId === g.id} onClick={() => setGameId(g.id)}>{g.name}</button>)}
+        </div>
+        {!bindersExpanded && gameId !== "all" && <span className="muted binder-summary">Showing: {games.find(g => g.id === gameId)?.name}</span>}
       </div>
       <div className="collection-filters" aria-label="Filter cards">
         <label className="filter-search">Search cards<input type="search" placeholder="Search by card name…" value={query} onChange={e => setQuery(e.target.value)}/></label>
