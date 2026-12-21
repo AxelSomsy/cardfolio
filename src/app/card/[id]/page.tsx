@@ -63,7 +63,7 @@ export default function CardPage() {
     <p className="eyebrow">{card.games?.name ?? "CARD"} · {card.status}</p><h1>{card.name}</h1>
     {card.image_url && <img className="detailArt" src={card.image_url} alt={card.name} onLoad={() => setLoadedArt(card.image_url)} onError={() => setLoadedArt(card.image_url)}/>}
     <dl className="card-credit">
-      <dt>Artist</dt><dd className={card.artist?.trim() ? "" : "muted"}>{card.artist?.trim() || "The artist hasn't been added yet."}</dd>
+      <dt>Artist</dt><dd className="artist-credit-value"><span className={card.artist?.trim() ? "" : "muted"}>{card.artist?.trim() || "The artist hasn't been added yet."}</span>{card.modified_by_chatgpt === true && <span className="chatgpt-artwork-credit">Modified by ChatGPT</span>}</dd>
       <dt>Fan card</dt><dd>{card.is_fan_card === true ? "Yes" : "No"}</dd>
       <dt>Design date</dt><dd className={card.design_date ? "" : "muted"}>{card.design_date ? <time dateTime={card.design_date}>{formatCardDate(card.design_date)}</time> : "Not added yet."}</dd>
       {card.status === "published" && <><dt>Publication date</dt><dd className={card.publication_date ? "" : "muted"}>{card.publication_date ? <time dateTime={card.publication_date}>{formatCardDate(card.publication_date)}</time> : "Not added yet."}</dd></>}

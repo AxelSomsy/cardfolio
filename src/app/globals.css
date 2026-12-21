@@ -379,3 +379,13 @@ body { isolation: isolate; }
   text-align: center;
   letter-spacing: .025em;
 }
+
+/* Artwork credit: optional ChatGPT modification alongside the original artist. */
+.artist-credit-editor { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 16px; }
+.admin .form .chatgpt-credit-check { min-height: 45px; }
+.artist-credit-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; }
+.chatgpt-artwork-credit { color: var(--gold); font-size: 13px; }
+@media (max-width: 520px) {
+  .artist-credit-editor { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .admin .form .chatgpt-credit-check { min-height: 34px; }
+}
