@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { filterCollectionCards, getArtistOptions, type CollectionCard } from "@/lib/collection-filters";
 
@@ -9,6 +10,7 @@ type Game = { id: string; name: string; description: string | null; cover_url: s
 type Card = CollectionCard;
 
 export default function Home() {
+  const router = useRouter();
   const [games, setGames] = useState<Game[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [gameId, setGameId] = useState("all");
@@ -45,6 +47,11 @@ export default function Home() {
   }), [cards, gameId, query, status, artist, fan, releasedAfter, releasedBefore, sort]);
   const hasFilters = gameId !== "all" || query.trim() !== "" || status !== "all" || artist !== "all" || fan !== "all" || !!releasedAfter || !!releasedBefore;
   const invalidRange = !!releasedAfter && !!releasedBefore && releasedAfter >= releasedBefore;
+  function openRandomCard() {
+    if (loading || loadError || !cards.length) return;
+    const randomCard = cards[Math.floor(Math.random() * cards.length)];
+    router.push(`/card/${randomCard.id}`);
+  }
   function clearFilters() {
     setGameId("all"); setQuery(""); setStatus("all"); setArtist("all");
     setFan("all"); setReleasedAfter(""); setReleasedBefore(""); setSort("recent");
@@ -54,10 +61,10 @@ export default function Home() {
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
     <section className="hero home-hero">
       <div className="hero-avatar">
-        <div className="avatar-portrait">
+        <button type="button" className="avatar-portrait" aria-label="Discover a random card" title="Discover a random card" disabled={loading || !!loadError || !cards.length} onClick={openRandomCard}>
           <img className="avatar-closed" src="/images/axel-avatar.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
           <img className="avatar-open" src="/images/axel-avatar-open.webp" alt="" aria-hidden="true" width={1301} height={2048} loading="eager"/>
-        </div>
+        </button>
       </div>
       <div className="hero-copy">
         <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>
