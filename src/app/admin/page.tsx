@@ -8,6 +8,7 @@ import { formatCardDate, todayDesignDate } from "@/lib/card-date";
 import VersionManager from "@/components/VersionManager";
 import RichTextEditor from "@/components/RichTextEditor";
 import { filterAndSortManagedCards, type ManagedCardSort } from "@/lib/admin-card-sort";
+import { paginateCards, pageButtons } from "@/lib/admin-card-pagination";
 import { makeDraft, plainText, storedContent, type ContentBlock, type DraftBlock } from "@/lib/rich-text";
 import { uploadArtwork, saveContent, cleanupUnreferencedUploads, type FreshUpload } from "@/lib/rich-text-storage";
 
@@ -71,6 +72,7 @@ export default function Admin() {
   const [cardSearch, setCardSearch] = useState("");
   const [cardFilter, setCardFilter] = useState("all");
   const [cardSort, setCardSort] = useState<ManagedCardSort>("newest");
+  const [cardPage, setCardPage] = useState(1);
   const [editing, setEditing] = useState<Card | null>(null);
   const [versionCardId, setVersionCardId] = useState<string | null>(null);
   const versionSectionRef = useRef<HTMLDivElement>(null);
@@ -87,6 +89,8 @@ export default function Admin() {
 
   const versionCard = cards.find(card => card.id === versionCardId);
   const visibleCards = filterAndSortManagedCards(cards, games, cardFilter, cardSearch, cardSort);
+  const pagination = paginateCards(visibleCards, cardPage);
+  useEffect(() => { setCardPage(previous => Math.min(previous, pagination.pageCount)); }, [pagination.pageCount]);
 
   async function loadCards() {
     setCardsLoading(true); setCardsError(null);
@@ -278,19 +282,30 @@ export default function Admin() {
         <section className="panel form card-management" aria-labelledby="manage-cards-title">
           <div className="manager-heading"><h2 id="manage-cards-title">Manage cards</h2><span className="muted">{visibleCards.length === cards.length ? `${cards.length} ${cards.length === 1 ? "card" : "cards"}` : `${visibleCards.length} of ${cards.length} cards`}</span></div>
           <div className="manager-filters">
-            <label>Search cards<input type="search" value={cardSearch} onChange={e=>setCardSearch(e.target.value)} placeholder="Card name…"/></label>
-            <label>Game<select value={cardFilter} onChange={e=>setCardFilter(e.target.value)}><option value="all">All games</option>{games.map(game=><option key={game.id} value={game.id}>{game.name}</option>)}</select></label>
-            <label>Sort by<select value={cardSort} onChange={e=>setCardSort(e.target.value as ManagedCardSort)}><option value="newest">Date added (newest first)</option><option value="oldest">Date added (oldest first)</option><option value="game-newest">Game (A–Z), newest first</option><option value="game-oldest">Game (A–Z), oldest first</option><option value="name">Card name (A–Z)</option></select></label>
+            <label>Search cards<input type="search" value={cardSearch} onChange={e=>{setCardSearch(e.target.value); setCardPage(1);}} placeholder="Card name…"/></label>
+            <label>Game<select value={cardFilter} onChange={e=>{setCardFilter(e.target.value); setCardPage(1);}}><option value="all">All games</option>{games.map(game=><option key={game.id} value={game.id}>{game.name}</option>)}</select></label>
+            <label>Sort by<select value={cardSort} onChange={e=>{setCardSort(e.target.value as ManagedCardSort); setCardPage(1);}}><option value="newest">Date added (newest first)</option><option value="oldest">Date added (oldest first)</option><option value="game-newest">Game (A–Z), newest first</option><option value="game-oldest">Game (A–Z), oldest first</option><option value="name">Card name (A–Z)</option></select></label>
           </div>
           <FeedbackMessage feedback={cardsError}/>
           {cardsLoading ? <p className="muted" role="status">Loading cards…</p> : visibleCards.length === 0 ? <p className="muted">{cards.length ? "No cards match your search." : "Your cards will appear here once they are added."}</p> :
-          <ul className="manage-card-list">{visibleCards.map(card=><li key={card.id} className={editing?.id === card.id ? "selected" : ""}>
+          <><ul className="manage-card-list">{pagination.items.map(card=><li key={card.id} className={editing?.id === card.id ? "selected" : ""}>
             <Link href={"/card/" + card.id} className="manage-card-thumb" aria-label={"View " + card.name}>
               {card.image_url ? <img src={card.image_url} alt={card.name}/> : <span aria-hidden="true">✦</span>}
             </Link>
             <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}{card.is_fan_card ? " · Fan card" : ""}</span>{card.created_at && <span className="muted">Added: {formatCardDate(todayDesignDate(new Date(card.created_at)))}</span>}{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
             <div className="manage-card-actions"><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>openVersions(card)}>Versions</button></div>
-          </li>)}</ul>}
+          </li>)}</ul>
+          {pagination.pageCount > 1 && <div className="manager-pagination">
+            <p className="muted" aria-live="polite">Showing {pagination.from}–{pagination.to} of {visibleCards.length} cards</p>
+            <nav className="manager-pagination-controls" aria-label="Card management pages">
+              <button type="button" className="secondary pagination-direction" disabled={pagination.page <= 1} onClick={() => setCardPage(pagination.page - 1)}>‹ Previous</button>
+              {pageButtons(pagination.page, pagination.pageCount).map((item, index) => item === "ellipsis"
+                ? <span className="pagination-ellipsis" key={"gap-" + index} aria-hidden="true">…</span>
+                : <button type="button" key={item} className={pagination.page === item ? "pagination-number current-page" : "secondary pagination-number"} aria-label={"Page " + item} aria-current={pagination.page === item ? "page" : undefined} onClick={() => setCardPage(item)}>{item}</button>)}
+              <button type="button" className="secondary pagination-direction" disabled={pagination.page >= pagination.pageCount} onClick={() => setCardPage(pagination.page + 1)}>Next ›</button>
+            </nav>
+          </div>}
+          </>}
         </section>
         <form className="panel form card-editor" ref={editorRef} onSubmit={saveCard}>
           <div className="manager-heading"><h2>{editing ? "Edit card" : "Add a card"}</h2>{editing && <button type="button" className="secondary" disabled={busy !== null} onClick={()=>{resetEditor(); setCardFeedback(null);}}>Cancel edit</button>}</div>

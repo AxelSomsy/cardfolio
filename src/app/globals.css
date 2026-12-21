@@ -455,3 +455,19 @@ body { isolation: isolate; }
 .detailSection .version-notes p { font: inherit; line-height: inherit; margin: 0; }
 .version-notes .rich-content { gap: 9px; }
 .version-notes .inline-artwork-zoom img { max-height: 190px; }
+
+/* Five-card pages in administration, with compact numbered page navigation. */
+.manager-pagination { display: grid; justify-items: center; gap: 12px; padding-top: 6px; }
+.manager-pagination > p { margin: 0; text-align: center; }
+.manager-pagination-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.admin .form .manager-pagination-controls button { min-height: 36px; padding: 7px 10px; font-size: 13px; font-weight: 600; }
+.admin .form .manager-pagination-controls .pagination-number { min-width: 36px; text-align: center; }
+.admin .form .manager-pagination-controls .current-page { background: var(--gold); color: #291526; border: 1px solid var(--gold); }
+.manager-pagination-controls .pagination-ellipsis { color: var(--muted); padding: 0 2px; }
+.manager-pagination-controls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.manager-pagination-controls button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 520px) {
+  .manager-pagination-controls { gap: 4px; }
+  .admin .form .manager-pagination-controls button { min-height: 34px; padding: 6px 8px; }
+  .admin .form .manager-pagination-controls .pagination-number { min-width: 32px; }
+}
