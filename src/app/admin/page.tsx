@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { formatCardDate } from "@/lib/card-date";
+import VersionManager from "@/components/VersionManager";
 
 type Game = { id: string; name: string };
 type Card = {
@@ -24,7 +25,7 @@ type Card = {
 const cardFields = "id, game_id, name, artist, is_fan_card, design_date, publication_date, description, design_notes, process, status, image_url";
 const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
-type Area = "login" | "binder" | "card";
+type Area = "login" | "binder" | "card" | "version";
 function errorText(error: unknown) {
   const err = error as { message?: string; code?: string };
   const message = err.message || "An unexpected error occurred.";
@@ -60,6 +61,8 @@ export default function Admin() {
   const [cardSearch, setCardSearch] = useState("");
   const [cardFilter, setCardFilter] = useState("all");
   const [editing, setEditing] = useState<Card | null>(null);
+  const [versionCardId, setVersionCardId] = useState<string | null>(null);
+  const versionSectionRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLFormElement>(null);
   const cardNameRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("prototype");
@@ -71,6 +74,7 @@ export default function Admin() {
   const [cardFeedback, setCardFeedback] = useState<Feedback | null>(null);
   const isAdmin = session?.user.app_metadata.role === "admin";
 
+  const versionCard = cards.find(card => card.id === versionCardId);
   const visibleCards = cards.filter(card =>
     (cardFilter === "all" || card.game_id === cardFilter) &&
     card.name.toLowerCase().includes(cardSearch.trim().toLowerCase())
@@ -92,9 +96,16 @@ export default function Admin() {
     if (fileInput.current) fileInput.current.value = "";
   }
 
+  function openVersions(card: Card) {
+    if (busy) return;
+    setVersionCardId(card.id);
+    requestAnimationFrame(() => versionSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   function editCard(card: Card) {
     if (busy) return;
     setEditing(card);
+    setVersionCardId(card.id);
     setGameId(card.game_id ?? "");
     setCardName(card.name);
     setArtist(card.artist ?? "");
@@ -153,7 +164,7 @@ export default function Admin() {
     if (session?.user.id && isAdmin) {
       void loadGames(); void loadCards();
     } else {
-      setGames([]); setGameId(""); setCards([]); resetEditor();
+      setGames([]); setGameId(""); setCards([]); setVersionCardId(null); resetEditor();
     }
   // Reload the lists only when the authenticated account or admin permissions change.
   }, [session?.user.id, isAdmin]);
@@ -214,6 +225,7 @@ export default function Admin() {
       // Do not delete the previous image: earlier iterations may still reference it.
       setCards(previous => [...previous.filter(card => card.id !== data.id), data].sort((a, b) => a.name.localeCompare(b.name)));
       setCardFeedback({ kind: "success", text: 'Card "' + data.name + (editing ? '" updated.' : '" added to your binder.') });
+      setVersionCardId(data.id);
       resetEditor();
     } catch (error) {
       if (path) {
@@ -230,7 +242,7 @@ export default function Admin() {
       setLoginFeedback({ kind: "error", text: errorText(error) });
       return;
     }
-    setSession(null); setLoginFeedback(null); setBinderFeedback(null); setCardFeedback(null); setCards([]); resetEditor();
+    setSession(null); setLoginFeedback(null); setBinderFeedback(null); setCardFeedback(null); setCards([]); setVersionCardId(null); resetEditor();
   }
 
   return <main className="shell admin">
@@ -267,7 +279,7 @@ export default function Admin() {
               {card.image_url ? <img src={card.image_url} alt={card.name}/> : <span aria-hidden="true">✦</span>}
             </Link>
             <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}{card.is_fan_card ? " · Fan card" : ""}</span>{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
-            <button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button>
+            <div className="manage-card-actions"><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>openVersions(card)}>Versions</button></div>
           </li>)}</ul>}
         </section>
         <form className="panel form card-editor" ref={editorRef} onSubmit={saveCard}>
@@ -288,6 +300,7 @@ export default function Admin() {
           <button type="submit" disabled={busy !== null || !gameId || !cardName.trim()}>{busy === "card" ? "Saving card…" : editing ? "Save changes" : "Add card"}</button>
           <FeedbackMessage feedback={cardFeedback}/>
         </form>
+        {versionCard && <div ref={versionSectionRef} className="version-manager-anchor"><VersionManager key={versionCard.id} card={versionCard} busy={busy !== null} onSavingChange={saving => setBusy(saving ? "version" : null)}/></div>}
       </>}
     </>}
   </main>;

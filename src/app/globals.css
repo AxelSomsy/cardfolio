@@ -319,3 +319,15 @@ body { isolation: isolate; }
   .avatar-portrait, .hero-avatar .avatar-portrait img { transition: none; }
   .avatar-portrait:hover { transform: none; }
 }
+
+/* Administration: previous card versions */
+.manage-card-actions { display: flex; flex-wrap: wrap; flex: none; gap: 8px; }
+.version-manager-anchor { scroll-margin-top: 20px; }
+.version-manager .version-editor { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 4px; }
+.version-manager .version-editor h2 { font-size: 22px; }
+.version-public-link:hover { text-decoration: underline; }
+.version-manager .version-preview-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.detailSection .version-help { font-size: 13px; margin: -12px 0 16px; }
+@media (max-width: 600px) {
+  .manage-card-actions { flex-direction: column; gap: 5px; }
+}
