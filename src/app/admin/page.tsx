@@ -6,6 +6,18 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
 type Game = { id: string; name: string };
+type Card = {
+  id: string;
+  game_id: string | null;
+  name: string;
+  description: string | null;
+  design_notes: string | null;
+  process: string | null;
+  status: string | null;
+  image_url: string | null;
+};
+const cardFields = "id, game_id, name, description, design_notes, process, status, image_url";
+const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
 type Area = "login" | "binder" | "card";
 function errorText(error: unknown) {
@@ -31,6 +43,16 @@ export default function Admin() {
   const [gameId, setGameId] = useState("");
   const [cardName, setCardName] = useState("");
   const [description, setDescription] = useState("");
+  const [designNotes, setDesignNotes] = useState("");
+  const [process, setProcess] = useState("");
+  const [cards, setCards] = useState<Card[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(false);
+  const [cardsError, setCardsError] = useState<Feedback | null>(null);
+  const [cardSearch, setCardSearch] = useState("");
+  const [cardFilter, setCardFilter] = useState("all");
+  const [editing, setEditing] = useState<Card | null>(null);
+  const editorRef = useRef<HTMLFormElement>(null);
+  const cardNameRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("prototype");
   const [image, setImage] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -39,6 +61,44 @@ export default function Admin() {
   const [binderFeedback, setBinderFeedback] = useState<Feedback | null>(null);
   const [cardFeedback, setCardFeedback] = useState<Feedback | null>(null);
   const isAdmin = session?.user.app_metadata.role === "admin";
+
+  const visibleCards = cards.filter(card =>
+    (cardFilter === "all" || card.game_id === cardFilter) &&
+    card.name.toLowerCase().includes(cardSearch.trim().toLowerCase())
+  );
+
+  async function loadCards() {
+    setCardsLoading(true); setCardsError(null);
+    try {
+      const { data, error } = await supabase.from("cards").select(cardFields).order("name");
+      if (error) throw error;
+      setCards(data ?? []);
+    } catch (error) {
+      setCardsError({ kind: "error", text: "Could not load cards: " + errorText(error) });
+    } finally { setCardsLoading(false); }
+  }
+
+  function resetEditor() {
+    setEditing(null); setCardName(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  function editCard(card: Card) {
+    if (busy) return;
+    setEditing(card);
+    setGameId(card.game_id ?? "");
+    setCardName(card.name);
+    setDescription(card.description ?? "");
+    setDesignNotes(card.design_notes ?? "");
+    setProcess(card.process ?? "");
+    setStatus(card.status ?? "prototype");
+    setImage(null); setCardFeedback(null);
+    if (fileInput.current) fileInput.current.value = "";
+    requestAnimationFrame(() => {
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      cardNameRef.current?.focus({ preventScroll: true });
+    });
+  }
 
   async function loadGames() {
     const { data, error } = await supabase.from("games").select("id, name").order("name");
@@ -77,10 +137,13 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    if (session?.user.id) void loadGames();
-    else { setGames([]); setGameId(""); }
-  // Reload the binder list only when the authenticated account changes.
-  }, [session?.user.id]);
+    if (session?.user.id && isAdmin) {
+      void loadGames(); void loadCards();
+    } else {
+      setGames([]); setGameId(""); setCards([]); resetEditor();
+    }
+  // Reload the lists only when the authenticated account or admin permissions change.
+  }, [session?.user.id, isAdmin]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -104,7 +167,7 @@ export default function Admin() {
       const { data, error } = await supabase.from("games").insert({ name }).select("id, name").single();
       if (error) throw error;
       setGames(previous => [...previous.filter(game => game.id !== data.id), data].sort((a, b) => a.name.localeCompare(b.name)));
-      setGameId(data.id);
+      if (!editing) setGameId(data.id);
       setGameName("");
       setBinderFeedback({ kind: "success", text: 'Binder "' + data.name + '" created! You can now add a card below.' });
     } catch (error) {
@@ -112,13 +175,13 @@ export default function Admin() {
     } finally { setBusy(null); }
   }
 
-  async function addCard(e: React.FormEvent) {
+  async function saveCard(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !isAdmin || !gameId || !cardName.trim()) return;
     setBusy("card"); setCardFeedback(null);
     let path: string | null = null;
     try {
-      let image_url: string | null = null;
+      let image_url: string | null = editing?.image_url ?? null;
       if (image) {
         if (!image.type.startsWith("image/")) throw new Error("Please choose an image file.");
         const uploadPath = crypto.randomUUID() + "-" + image.name.replace(/[^a-zA-Z0-9._-]/g, "-");
@@ -127,11 +190,18 @@ export default function Admin() {
         path = uploadPath;
         image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
       }
-      const { error } = await supabase.from("cards").insert({ game_id: gameId, name: cardName.trim(), description, status, image_url });
+      const values = {
+        game_id: gameId, name: cardName.trim(), description, design_notes: designNotes, process, status, image_url
+      };
+      const request = editing
+        ? supabase.from("cards").update(values).eq("id", editing.id)
+        : supabase.from("cards").insert(values);
+      const { data, error } = await request.select(cardFields).single();
       if (error) throw error;
-      setCardFeedback({ kind: "success", text: 'Card "' + cardName.trim() + '" added to your binder.' });
-      setCardName(""); setDescription(""); setImage(null);
-      if (fileInput.current) fileInput.current.value = "";
+      // Do not delete the previous image: earlier iterations may still reference it.
+      setCards(previous => [...previous.filter(card => card.id !== data.id), data].sort((a, b) => a.name.localeCompare(b.name)));
+      setCardFeedback({ kind: "success", text: 'Card "' + data.name + (editing ? '" updated.' : '" added to your binder.') });
+      resetEditor();
     } catch (error) {
       if (path) {
         try { await supabase.storage.from("card-image").remove([path]); }
@@ -147,7 +217,7 @@ export default function Admin() {
       setLoginFeedback({ kind: "error", text: errorText(error) });
       return;
     }
-    setSession(null); setLoginFeedback(null); setBinderFeedback(null); setCardFeedback(null);
+    setSession(null); setLoginFeedback(null); setBinderFeedback(null); setCardFeedback(null); setCards([]); resetEditor();
   }
 
   return <main className="shell admin">
@@ -171,15 +241,35 @@ export default function Admin() {
           <FeedbackMessage feedback={binderFeedback}/>
         </form>
         {games.length > 0 && <section className="panel form"><h2>Your binders</h2><ul className="binders-list">{games.map(game=><li key={game.id}>{game.name}</li>)}</ul></section>}
-        <form className="panel form" onSubmit={addCard}>
-          <h2>Add a card</h2>
+        <section className="panel form card-management" aria-labelledby="manage-cards-title">
+          <div className="manager-heading"><h2 id="manage-cards-title">Manage cards</h2><span className="muted">{cards.length} {cards.length === 1 ? "card" : "cards"}</span></div>
+          <div className="manager-filters">
+            <label>Search cards<input type="search" value={cardSearch} onChange={e=>setCardSearch(e.target.value)} placeholder="Card name…"/></label>
+            <label>Binder<select value={cardFilter} onChange={e=>setCardFilter(e.target.value)}><option value="all">All binders</option>{games.map(game=><option key={game.id} value={game.id}>{game.name}</option>)}</select></label>
+          </div>
+          <FeedbackMessage feedback={cardsError}/>
+          {cardsLoading ? <p className="muted" role="status">Loading cards…</p> : visibleCards.length === 0 ? <p className="muted">{cards.length ? "No cards match your search." : "Your cards will appear here once they are added."}</p> :
+          <ul className="manage-card-list">{visibleCards.map(card=><li key={card.id} className={editing?.id === card.id ? "selected" : ""}>
+            <Link href={"/card/" + card.id} className="manage-card-thumb" aria-label={"View " + card.name}>
+              {card.image_url ? <img src={card.image_url} alt={card.name}/> : <span aria-hidden="true">✦</span>}
+            </Link>
+            <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}</span></div>
+            <button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button>
+          </li>)}</ul>}
+        </section>
+        <form className="panel form card-editor" ref={editorRef} onSubmit={saveCard}>
+          <div className="manager-heading"><h2>{editing ? "Edit card" : "Add a card"}</h2>{editing && <button type="button" className="secondary" disabled={busy !== null} onClick={()=>{resetEditor(); setCardFeedback(null);}}>Cancel edit</button>}</div>
+          {editing && <p className="muted">Editing {editing.name}. Saving updates the existing card and keeps its public link.</p>}
           <label>Binder<select value={gameId} onChange={e=>setGameId(e.target.value)} required><option value="">Choose a game</option>{games.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-          <label>Card name<input value={cardName} onChange={e=>setCardName(e.target.value)} required/></label>
-          <label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label>
+          <label>Card name<input ref={cardNameRef} value={cardName} onChange={e=>setCardName(e.target.value)} required/></label>
+          <label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3}/></label>
+          <label>Design notes<textarea value={designNotes} onChange={e=>setDesignNotes(e.target.value)} rows={3}/></label>
+          <label>Design process<textarea value={process} onChange={e=>setProcess(e.target.value)} rows={3}/></label>
           <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="prototype">Prototype</option><option value="unreleased">Unreleased</option><option value="published">Published</option></select></label>
-          <label>Card image<input ref={fileInput} type="file" accept="image/*" onChange={e=>setImage(e.target.files?.[0] ?? null)}/></label>
+          {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt={"Current image of " + editing.name}/><span className="muted">Current image. Choose a replacement only if you want to change it.</span></div>}
+          <label>{editing ? "Replace card image (optional)" : "Card image"}<input ref={fileInput} type="file" accept="image/*" onChange={e=>setImage(e.target.files?.[0] ?? null)}/></label>
           {!games.length && <p className="muted">Create a binder before adding a card.</p>}
-          <button type="submit" disabled={busy !== null || !gameId || !cardName.trim()}>{busy === "card" ? "Saving card…" : "Save card"}</button>
+          <button type="submit" disabled={busy !== null || !gameId || !cardName.trim()}>{busy === "card" ? "Saving card…" : editing ? "Save changes" : "Add card"}</button>
           <FeedbackMessage feedback={cardFeedback}/>
         </form>
       </>}

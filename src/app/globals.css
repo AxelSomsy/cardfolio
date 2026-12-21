@@ -13,3 +13,22 @@
 .admin .binders-list li{padding:10px 12px;border:1px solid var(--line);border-radius:8px}
 .admin .form input,.admin .form textarea,.admin .form select{min-width:0;width:100%}
 .art img{object-fit:contain}
+
+/* Card management and editing */
+.card-management{max-width:760px}
+.manager-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.manager-filters{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.manage-card-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.manage-card-list li{display:flex;align-items:center;gap:14px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#15161e}
+.manage-card-list li.selected{border-color:var(--gold);background:#292530}
+.manage-card-thumb{width:53px;height:76px;display:grid;place-items:center;flex:none;border-radius:4px;overflow:hidden;background:#272431;color:var(--gold)}
+.manage-card-thumb img{width:100%;height:100%;object-fit:contain}
+.manage-card-text{min-width:0;flex:1;display:grid;gap:6px;overflow-wrap:anywhere}
+.manage-card-text>a{font-weight:600}
+.manage-card-text>a:hover{text-decoration:underline}
+.edit-action{flex:none}
+.card-editor{scroll-margin-top:20px;max-width:760px}
+.card-editor>p.muted{margin:0;line-height:1.5}
+.editor-image{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.editor-image img{width:88px;max-height:132px;object-fit:contain;border-radius:5px}
+@media(max-width:600px){.manager-filters{grid-template-columns:1fr}.manage-card-list li{gap:9px}.manage-card-thumb{width:42px;height:61px}.manage-card-list button{padding:9px 11px}.card-management,.card-editor{padding:16px}}
