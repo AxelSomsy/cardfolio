@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { formatCardDate } from "@/lib/card-date";
+import { formatCardDate, todayDesignDate } from "@/lib/card-date";
 import VersionManager from "@/components/VersionManager";
 
 type Game = { id: string; name: string };
@@ -218,7 +218,7 @@ export default function Admin() {
         image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
       }
       const values = {
-        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, design_date: designDate || null, publication_date: publicationDate || null, description, design_notes: designNotes, process, status, image_url
+        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designDate ? { design_date: designDate || null } : {}), publication_date: publicationDate || null, description, design_notes: designNotes, process, status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
@@ -299,7 +299,7 @@ export default function Admin() {
           <label>Design process<textarea value={process} onChange={e=>setProcess(e.target.value)} rows={3}/></label>
           <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="prototype">Prototype</option><option value="unreleased">Unreleased</option><option value="published">Published</option></select></label>
           <label className="fan-card-check"><input type="checkbox" checked={isFanCard} onChange={e=>setIsFanCard(e.target.checked)}/>This is a fan card</label>
-          <div className="editor-dates"><label>Design date (optional)<input type="date" value={designDate} onChange={e=>setDesignDate(e.target.value)}/></label><label>Publication date (optional)<input type="date" value={publicationDate} onChange={e=>setPublicationDate(e.target.value)}/></label></div>
+          <div className="editor-dates"><label>{editing ? "Design date (optional)" : "Design date (defaults to today)"}<input type="date" value={designDate || (editing ? "" : todayDesignDate())} onChange={e=>setDesignDate(e.target.value)}/></label><label>Publication date (optional)<input type="date" value={publicationDate} onChange={e=>setPublicationDate(e.target.value)}/></label></div>
           {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt={"Current image of " + editing.name}/><span className="muted">Current image. Choose a replacement only if you want to change it.</span></div>}
           <label>{editing ? "Replace card image (optional)" : "Card image"}<input ref={fileInput} type="file" accept="image/*" onChange={e=>setImage(e.target.files?.[0] ?? null)}/></label>
           {!games.length && <p className="muted">Create a binder before adding a card.</p>}
