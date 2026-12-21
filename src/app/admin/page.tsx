@@ -11,12 +11,13 @@ type Card = {
   game_id: string | null;
   name: string;
   description: string | null;
+  artist: string | null;
   design_notes: string | null;
   process: string | null;
   status: string | null;
   image_url: string | null;
 };
-const cardFields = "id, game_id, name, description, design_notes, process, status, image_url";
+const cardFields = "id, game_id, name, artist, description, design_notes, process, status, image_url";
 const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
 type Area = "login" | "binder" | "card";
@@ -42,6 +43,7 @@ export default function Admin() {
   const [gameName, setGameName] = useState("");
   const [gameId, setGameId] = useState("");
   const [cardName, setCardName] = useState("");
+  const [artist, setArtist] = useState("");
   const [description, setDescription] = useState("");
   const [designNotes, setDesignNotes] = useState("");
   const [process, setProcess] = useState("");
@@ -79,7 +81,7 @@ export default function Admin() {
   }
 
   function resetEditor() {
-    setEditing(null); setCardName(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
+    setEditing(null); setCardName(""); setArtist(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -88,6 +90,7 @@ export default function Admin() {
     setEditing(card);
     setGameId(card.game_id ?? "");
     setCardName(card.name);
+    setArtist(card.artist ?? "");
     setDescription(card.description ?? "");
     setDesignNotes(card.design_notes ?? "");
     setProcess(card.process ?? "");
@@ -191,7 +194,7 @@ export default function Admin() {
         image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
       }
       const values = {
-        game_id: gameId, name: cardName.trim(), description, design_notes: designNotes, process, status, image_url
+        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, description, design_notes: designNotes, process, status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
@@ -262,6 +265,7 @@ export default function Admin() {
           {editing && <p className="muted">Editing {editing.name}. Saving updates the existing card and keeps its public link.</p>}
           <label>Binder<select value={gameId} onChange={e=>setGameId(e.target.value)} required><option value="">Choose a game</option>{games.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
           <label>Card name<input ref={cardNameRef} value={cardName} onChange={e=>setCardName(e.target.value)} required/></label>
+          <label>Artist (optional)<input value={artist} onChange={e=>setArtist(e.target.value)} placeholder="Artist name"/></label>
           <label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3}/></label>
           <label>Design notes<textarea value={designNotes} onChange={e=>setDesignNotes(e.target.value)} rows={3}/></label>
           <label>Design process<textarea value={process} onChange={e=>setProcess(e.target.value)} rows={3}/></label>

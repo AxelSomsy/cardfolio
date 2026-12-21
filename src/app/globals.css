@@ -32,3 +32,5 @@
 .editor-image{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
 .editor-image img{width:88px;max-height:132px;object-fit:contain;border-radius:5px}
 @media(max-width:600px){.manager-filters{grid-template-columns:1fr}.manage-card-list li{gap:9px}.manage-card-thumb{width:42px;height:61px}.manage-card-list button{padding:9px 11px}.card-management,.card-editor{padding:16px}}
+
+.card-credit{display:flex;align-items:baseline;gap:18px;margin:12px 0 28px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}.card-credit dt{font-weight:600;color:var(--gold);flex:none}.card-credit dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}

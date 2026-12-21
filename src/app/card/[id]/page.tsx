@@ -22,6 +22,7 @@ export default function CardPage() {
   return <main className="shell detail"><nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/">← Collection</Link></nav>
     <p className="eyebrow">{card.games?.name ?? "CARD"} · {card.status}</p><h1>{card.name}</h1>
     {card.image_url && <img className="detailArt" src={card.image_url} alt={card.name}/>}
+    <dl className="card-credit"><dt>Artist</dt><dd className={card.artist?.trim() ? "" : "muted"}>{card.artist?.trim() || "The artist hasn't been added yet."}</dd></dl>
     <section className="detailSection"><h2>Description</h2><p>{card.description || "No description yet."}</p></section>
     <section className="detailSection"><h2>Design intent</h2><p>{card.design_notes || "Not documented yet."}</p></section>
     <section className="detailSection"><h2>Design process</h2><p>{card.process || "Not documented yet."}</p></section>
