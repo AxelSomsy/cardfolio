@@ -17,7 +17,7 @@
 /* Card management and editing */
 .card-management{max-width:760px}
 .manager-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.manager-filters{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.manager-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .manage-card-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .manage-card-list li{display:flex;align-items:center;gap:14px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#15161e}
 .manage-card-list li.selected{border-color:var(--gold);background:#292530}

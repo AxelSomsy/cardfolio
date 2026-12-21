@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { formatCardDate, todayDesignDate } from "@/lib/card-date";
 import VersionManager from "@/components/VersionManager";
 import RichTextEditor from "@/components/RichTextEditor";
+import { filterAndSortManagedCards, type ManagedCardSort } from "@/lib/admin-card-sort";
 import { makeDraft, plainText, storedContent, type ContentBlock, type DraftBlock } from "@/lib/rich-text";
 import { uploadArtwork, saveContent, cleanupUnreferencedUploads, type FreshUpload } from "@/lib/rich-text-storage";
 
@@ -28,8 +29,9 @@ type Card = {
   process_content: ContentBlock[] | null;
   status: string | null;
   image_url: string | null;
+  created_at: string | null;
 };
-const cardFields = "id, game_id, name, artist, modified_by_chatgpt, is_fan_card, design_date, publication_date, description, description_content, design_notes, design_notes_content, process, process_content, status, image_url";
+const cardFields = "id, game_id, name, artist, modified_by_chatgpt, is_fan_card, design_date, publication_date, description, description_content, design_notes, design_notes_content, process, process_content, status, image_url, created_at";
 const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
 type Area = "login" | "binder" | "card" | "version";
@@ -68,6 +70,7 @@ export default function Admin() {
   const [cardsError, setCardsError] = useState<Feedback | null>(null);
   const [cardSearch, setCardSearch] = useState("");
   const [cardFilter, setCardFilter] = useState("all");
+  const [cardSort, setCardSort] = useState<ManagedCardSort>("newest");
   const [editing, setEditing] = useState<Card | null>(null);
   const [versionCardId, setVersionCardId] = useState<string | null>(null);
   const versionSectionRef = useRef<HTMLDivElement>(null);
@@ -83,10 +86,7 @@ export default function Admin() {
   const isAdmin = session?.user.app_metadata.role === "admin";
 
   const versionCard = cards.find(card => card.id === versionCardId);
-  const visibleCards = cards.filter(card =>
-    (cardFilter === "all" || card.game_id === cardFilter) &&
-    card.name.toLowerCase().includes(cardSearch.trim().toLowerCase())
-  );
+  const visibleCards = filterAndSortManagedCards(cards, games, cardFilter, cardSearch, cardSort);
 
   async function loadCards() {
     setCardsLoading(true); setCardsError(null);
@@ -276,10 +276,11 @@ export default function Admin() {
         </form>
         {games.length > 0 && <section className="panel form"><h2>Your binders</h2><ul className="binders-list">{games.map(game=><li key={game.id}>{game.name}</li>)}</ul></section>}
         <section className="panel form card-management" aria-labelledby="manage-cards-title">
-          <div className="manager-heading"><h2 id="manage-cards-title">Manage cards</h2><span className="muted">{cards.length} {cards.length === 1 ? "card" : "cards"}</span></div>
+          <div className="manager-heading"><h2 id="manage-cards-title">Manage cards</h2><span className="muted">{visibleCards.length === cards.length ? `${cards.length} ${cards.length === 1 ? "card" : "cards"}` : `${visibleCards.length} of ${cards.length} cards`}</span></div>
           <div className="manager-filters">
             <label>Search cards<input type="search" value={cardSearch} onChange={e=>setCardSearch(e.target.value)} placeholder="Card name…"/></label>
-            <label>Binder<select value={cardFilter} onChange={e=>setCardFilter(e.target.value)}><option value="all">All binders</option>{games.map(game=><option key={game.id} value={game.id}>{game.name}</option>)}</select></label>
+            <label>Game<select value={cardFilter} onChange={e=>setCardFilter(e.target.value)}><option value="all">All games</option>{games.map(game=><option key={game.id} value={game.id}>{game.name}</option>)}</select></label>
+            <label>Sort by<select value={cardSort} onChange={e=>setCardSort(e.target.value as ManagedCardSort)}><option value="newest">Date added (newest first)</option><option value="oldest">Date added (oldest first)</option><option value="game-newest">Game (A–Z), newest first</option><option value="game-oldest">Game (A–Z), oldest first</option><option value="name">Card name (A–Z)</option></select></label>
           </div>
           <FeedbackMessage feedback={cardsError}/>
           {cardsLoading ? <p className="muted" role="status">Loading cards…</p> : visibleCards.length === 0 ? <p className="muted">{cards.length ? "No cards match your search." : "Your cards will appear here once they are added."}</p> :
@@ -287,7 +288,7 @@ export default function Admin() {
             <Link href={"/card/" + card.id} className="manage-card-thumb" aria-label={"View " + card.name}>
               {card.image_url ? <img src={card.image_url} alt={card.name}/> : <span aria-hidden="true">✦</span>}
             </Link>
-            <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}{card.is_fan_card ? " · Fan card" : ""}</span>{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
+            <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}{card.is_fan_card ? " · Fan card" : ""}</span>{card.created_at && <span className="muted">Added: {formatCardDate(todayDesignDate(new Date(card.created_at)))}</span>}{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
             <div className="manage-card-actions"><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button><button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>openVersions(card)}>Versions</button></div>
           </li>)}</ul>}
         </section>
