@@ -33,6 +33,48 @@ function RevealText({ children, ready }: { children: ReactNode; ready: boolean }
   return <p ref={paragraph} className={waiting ? "chapter-text chapter-text-waiting" : "chapter-text"}>{children}</p>;
 }
 
+type EnlargedImage = { src: string; alt: string };
+
+function VersionImageViewer({ image, onDismiss }: { image: EnlargedImage; onDismiss: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
+
+  return <dialog ref={dialogRef} className="version-lightbox" aria-label="Enlarged version image"
+    onClose={onDismiss} onClick={event => {
+      if (event.target === event.currentTarget) event.currentTarget.close();
+    }}>
+    <img src={image.src} alt={image.alt}/>
+    <button type="button" className="lightbox-close" aria-label="Close image viewer" autoFocus onClick={() => dialogRef.current?.close()}>×</button>
+  </dialog>;
+}
+
+function VersionTile({ version, cardName, onZoom }: { version: CardVersion; cardName: string; onZoom: (image: EnlargedImage) => void }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const title = version.version_name || "Version";
+  const alt = version.version_name ? `${cardName} — ${version.version_name}` : `${cardName} — previous version`;
+  return <li className="version-tile">
+    <div className="version-media">
+      {version.image_url ? <button type="button" className="version-thumbnail version-zoom-trigger" aria-label={`Enlarge ${alt}`} aria-haspopup="dialog" onClick={() => {
+        if (detailsRef.current) detailsRef.current.open = true;
+        onZoom({ src: version.image_url!, alt });
+      }}><img src={version.image_url} alt={alt} loading="lazy"/></button> :
+        <div className="version-thumbnail"><span className="muted">No image added</span></div>}
+    </div>
+    <details ref={detailsRef}>
+      <summary><div className="version-caption"><div><b>{title}</b>{version.version_date && <time dateTime={version.version_date}>{formatCardDate(version.version_date)}</time>}</div><span className="version-toggle" aria-hidden="true"/></div></summary>
+      <p className="version-notes">{version.notes?.trim() || "No notes added yet."}</p>
+    </details>
+  </li>;
+}
+
 export default function CardPage() {
   const params = useParams<{id:string}>();
   const [card, setCard] = useState<any>(null);
@@ -40,9 +82,10 @@ export default function CardPage() {
   const [versions, setVersions] = useState<CardVersion[]>([]);
   const [versionsLoading, setVersionsLoading] = useState(true);
   const [versionsError, setVersionsError] = useState("");
+  const [enlargedImage, setEnlargedImage] = useState<EnlargedImage | null>(null);
   useEffect(() => {
     let active = true;
-    setVersions([]); setVersionsLoading(true); setVersionsError("");
+    setVersions([]); setVersionsLoading(true); setVersionsError(""); setEnlargedImage(null);
     async function load() {
       const { data } = await supabase.from("cards").select("*, games(name)").eq("id", params.id).single();
       if (!active) return;
@@ -73,17 +116,8 @@ export default function CardPage() {
     <section className="detailSection"><h2>Design process</h2><RevealText key={card.id + "-process"} ready={artReady}>{card.process || "Not documented yet."}</RevealText></section>
     <section className="detailSection">
       <h2>Version history</h2>
-      {versionsLoading ? <p className="muted" role="status">Loading version history…</p> : versionsError ? <p className="notice error" role="alert">{versionsError}</p> : versions.length ? <><p className="version-help muted">Click an image to view its version notes.</p><ul className="version-gallery">{versions.map(v => <li key={v.id}>
-        <details className="version-tile">
-          <summary>
-            <div className="version-thumbnail">
-              {v.image_url ? <img src={v.image_url} alt={v.version_name ? `${card.name} — ${v.version_name}` : `${card.name} — previous version`} loading="lazy"/> : <span className="muted">No image added</span>}
-            </div>
-            <div className="version-caption"><div><b>{v.version_name || "Version"}</b>{v.version_date && <time dateTime={v.version_date}>{formatCardDate(v.version_date)}</time>}</div><span className="version-toggle" aria-hidden="true"/></div>
-          </summary>
-          <p className="version-notes">{v.notes?.trim() || "No notes added yet."}</p>
-        </details>
-      </li>)}</ul></> : <p className="muted">No previous versions documented yet.</p>}
+      {versionsLoading ? <p className="muted" role="status">Loading version history…</p> : versionsError ? <p className="notice error" role="alert">{versionsError}</p> : versions.length ? <><p className="version-help muted">Click an image to enlarge it, or select its title to show or hide the version notes.</p><ul className="version-gallery">{versions.map(v => <VersionTile key={v.id} version={v} cardName={card.name} onZoom={setEnlargedImage}/>)}</ul></> : <p className="muted">No previous versions documented yet.</p>}
     </section>
+    {enlargedImage && <VersionImageViewer image={enlargedImage} onDismiss={() => setEnlargedImage(null)}/>}
   </main>;
 }
