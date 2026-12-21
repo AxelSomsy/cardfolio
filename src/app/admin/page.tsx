@@ -4,7 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { formatCardDate, todayDesignDate } from "@/lib/card-date";
+import { formatCardDate, todayDesignDate, dateInputText, parseTypedDate } from "@/lib/card-date";
+import TypedDateField from "@/components/TypedDateField";
 import VersionManager from "@/components/VersionManager";
 import RichTextEditor from "@/components/RichTextEditor";
 import { filterAndSortManagedCards, type ManagedCardSort } from "@/lib/admin-card-sort";
@@ -61,7 +62,7 @@ export default function Admin() {
   const [artist, setArtist] = useState("");
   const [modifiedByChatGPT, setModifiedByChatGPT] = useState(false);
   const [isFanCard, setIsFanCard] = useState(false);
-  const [designDate, setDesignDate] = useState("");
+  const [designDate, setDesignDate] = useState<string | null>(null);
   const [publicationDate, setPublicationDate] = useState("");
   const [description, setDescription] = useState<DraftBlock[]>(() => makeDraft());
   const [designNotes, setDesignNotes] = useState<DraftBlock[]>(() => makeDraft());
@@ -104,7 +105,7 @@ export default function Admin() {
   }
 
   function resetEditor() {
-    setEditing(null); setCardName(""); setArtist(""); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(""); setPublicationDate(""); setDescription(makeDraft()); setDesignNotes(makeDraft()); setProcess(makeDraft()); setStatus("prototype"); setImage(null);
+    setEditing(null); setCardName(""); setArtist(""); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(null); setPublicationDate(""); setDescription(makeDraft()); setDesignNotes(makeDraft()); setProcess(makeDraft()); setStatus("prototype"); setImage(null);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -123,8 +124,8 @@ export default function Admin() {
     setArtist(card.artist ?? "");
     setModifiedByChatGPT(card.modified_by_chatgpt === true);
     setIsFanCard(card.is_fan_card === true);
-    setDesignDate(card.design_date ?? "");
-    setPublicationDate(card.publication_date ?? "");
+    setDesignDate(dateInputText(card.design_date));
+    setPublicationDate(dateInputText(card.publication_date));
     setDescription(makeDraft(card.description_content, card.description ?? ""));
     setDesignNotes(makeDraft(card.design_notes_content, card.design_notes ?? ""));
     setProcess(makeDraft(card.process_content, card.process ?? ""));
@@ -215,6 +216,12 @@ export default function Admin() {
   async function saveCard(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !isAdmin || !gameId || !cardName.trim()) return;
+    const designIso = parseTypedDate(designDate ?? "");
+    const publicationIso = parseTypedDate(publicationDate);
+    if (designIso === null || publicationIso === null) {
+      setCardFeedback({ kind: "error", text: "Enter valid dates in DD/MM/YYYY format." });
+      return;
+    }
     setBusy("card"); setCardFeedback(null);
     const uploads: FreshUpload[] = [];
     const cardId = editing?.id ?? crypto.randomUUID();
@@ -230,7 +237,7 @@ export default function Admin() {
       const noteBlocks = await saveContent(designNotes, prefix + "/design-notes", uploads);
       const processBlocks = await saveContent(process, prefix + "/design-process", uploads);
       const values = {
-        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designDate ? { design_date: designDate || null } : {}), publication_date: publicationDate || null, description: plainText(descriptionBlocks), description_content: storedContent(descriptionBlocks), design_notes: plainText(noteBlocks), design_notes_content: storedContent(noteBlocks), process: plainText(processBlocks), process_content: storedContent(processBlocks), status, image_url
+        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designIso ? { design_date: designIso || null } : {}), publication_date: publicationIso || null, description: plainText(descriptionBlocks), description_content: storedContent(descriptionBlocks), design_notes: plainText(noteBlocks), design_notes_content: storedContent(noteBlocks), process: plainText(processBlocks), process_content: storedContent(processBlocks), status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
@@ -321,7 +328,10 @@ export default function Admin() {
           <RichTextEditor key={"process-" + (editing?.id ?? "new")} label="Design process" value={process} onChange={setProcess} disabled={busy !== null}/>
           <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="prototype">Prototype</option><option value="unreleased">Unreleased</option><option value="published">Published</option></select></label>
           <label className="fan-card-check"><input type="checkbox" checked={isFanCard} onChange={e=>setIsFanCard(e.target.checked)}/>This is a fan card</label>
-          <div className="editor-dates"><label>{editing ? "Design date (optional)" : "Design date (defaults to today)"}<input type="date" value={designDate || (editing ? "" : todayDesignDate())} onChange={e=>setDesignDate(e.target.value)}/></label><label>Publication date (optional)<input type="date" value={publicationDate} onChange={e=>setPublicationDate(e.target.value)}/></label></div>
+          <div className="editor-dates">
+            <TypedDateField key={"design-" + (editing?.id ?? "new")} label={editing ? "Design date (optional)" : "Design date (defaults to today)"} value={designDate ?? (editing ? "" : dateInputText(todayDesignDate()))} onChange={setDesignDate} disabled={busy !== null}/>
+            <TypedDateField key={"publication-" + (editing?.id ?? "new")} label="Publication date (optional)" value={publicationDate} onChange={setPublicationDate} disabled={busy !== null}/>
+          </div>
           {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt={"Current image of " + editing.name}/><span className="muted">Current image. Choose a replacement only if you want to change it.</span></div>}
           <label>{editing ? "Replace card image (optional)" : "Card image"}<input ref={fileInput} type="file" accept="image/*" onChange={e=>setImage(e.target.files?.[0] ?? null)}/></label>
           {!games.length && <p className="muted">Create a binder before adding a card.</p>}

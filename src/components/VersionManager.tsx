@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { formatCardDate } from "@/lib/card-date";
+import { formatCardDate, dateInputText, parseTypedDate } from "@/lib/card-date";
+import TypedDateField from "@/components/TypedDateField";
 import { versionFields, type CardVersion } from "@/lib/card-version";
 import RichTextEditor from "@/components/RichTextEditor";
 import { makeDraft, plainText, storedContent, type DraftBlock } from "@/lib/rich-text";
@@ -58,7 +59,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
 
   function editVersion(version: CardVersion) {
     if (disabled) return;
-    setEditing(version); setVersionName(version.version_name ?? ""); setVersionDate(version.version_date ?? "");
+    setEditing(version); setVersionName(version.version_name ?? ""); setVersionDate(dateInputText(version.version_date));
     setNotes(makeDraft(version.notes_content, version.notes ?? "")); setImage(null); setFeedback(null);
     if (inputRef.current) inputRef.current.value = "";
     requestAnimationFrame(() => { formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); nameRef.current?.focus({ preventScroll: true }); });
@@ -67,6 +68,8 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
   async function saveVersion(e: React.FormEvent) {
     e.preventDefault();
     if (disabled || (!image && !editing?.image_url)) return;
+    const dateIso = parseTypedDate(versionDate);
+    if (dateIso === null) { setFeedback({ kind: "error", text: "Enter a valid version date (DD/MM/YYYY)." }); return; }
     if (image && !image.type.startsWith("image/")) {
       setFeedback({ kind: "error", text: "Please choose an image file." });
       return;
@@ -82,7 +85,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
         imageUrl = await uploadArtwork(image, path, uploads);
       }
       const noteBlocks = await saveContent(notes, "notes/versions/" + versionId, uploads);
-      const values = { version_name: versionName.trim() || null, version_date: versionDate || null, notes: plainText(noteBlocks) || null, notes_content: storedContent(noteBlocks), image_url: imageUrl };
+      const values = { version_name: versionName.trim() || null, version_date: dateIso || null, notes: plainText(noteBlocks) || null, notes_content: storedContent(noteBlocks), image_url: imageUrl };
       const request = editing
         ? supabase.from("card_versions").update(values).eq("id", versionId).eq("card_id", card.id)
         : supabase.from("card_versions").insert({ id: versionId, card_id: card.id, ...values });
@@ -118,7 +121,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
       <div className="manager-heading"><h2>{editing ? "Edit version" : "Add a previous version"}</h2>{editing && <button className="secondary" type="button" disabled={disabled} onClick={() => { resetEditor(); setFeedback(null); }}>Cancel edit</button>}</div>
       <div className="editor-dates">
         <label>Version name (optional)<input ref={nameRef} value={versionName} onChange={e => setVersionName(e.target.value)} placeholder="e.g. First prototype" disabled={disabled}/></label>
-        <label>Version date (optional)<input type="date" value={versionDate} onChange={e => setVersionDate(e.target.value)} disabled={disabled}/></label>
+        <TypedDateField key={editing?.id ?? "new"} label="Version date (optional)" value={versionDate} onChange={setVersionDate} disabled={disabled}/>
       </div>
       {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt="Current version image"/><span className="muted">Choose a replacement only if needed.</span></div>}
       <label>{editing?.image_url ? "Replace version image (optional)" : "Version image"}<input ref={inputRef} type="file" accept="image/*" required={!editing?.image_url} disabled={disabled} onChange={e => setImage(e.target.files?.[0] ?? null)}/></label>

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import TypedDateField from "@/components/TypedDateField";
+import { parseTypedDate } from "@/lib/card-date";
 import { filterCollectionCards, getArtistOptions, type CollectionCard } from "@/lib/collection-filters";
 
 type Game = { id: string; name: string; description: string | null; cover_url: string | null };
@@ -42,11 +44,13 @@ export default function Home() {
   }, []);
 
   const artistOptions = useMemo(() => getArtistOptions(cards), [cards]);
+  const afterIso = parseTypedDate(releasedAfter) || "";
+  const beforeIso = parseTypedDate(releasedBefore) || "";
   const visible = useMemo(() => filterCollectionCards(cards, {
-    gameId, query, status, artist, fan, releasedAfter, releasedBefore, sort
-  }), [cards, gameId, query, status, artist, fan, releasedAfter, releasedBefore, sort]);
+    gameId, query, status, artist, fan, releasedAfter: afterIso, releasedBefore: beforeIso, sort
+  }), [cards, gameId, query, status, artist, fan, afterIso, beforeIso, sort]);
   const hasFilters = gameId !== "all" || query.trim() !== "" || status !== "all" || artist !== "all" || fan !== "all" || !!releasedAfter || !!releasedBefore;
-  const invalidRange = !!releasedAfter && !!releasedBefore && releasedAfter >= releasedBefore;
+  const invalidRange = !!afterIso && !!beforeIso && afterIso >= beforeIso;
   function openRandomCard() {
     if (loading || loadError || !cards.length) return;
     const randomCard = cards[Math.floor(Math.random() * cards.length)];
@@ -89,8 +93,8 @@ export default function Home() {
         <label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="unreleased">Unreleased</option><option value="prototype">Prototype</option></select></label>
         <label>Artist<select value={artist} onChange={e => setArtist(e.target.value)}><option value="all">All artists</option><option value="missing">Artist not added yet</option>{artistOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <label>Fan card<select value={fan} onChange={e => setFan(e.target.value)}><option value="all">All cards</option><option value="fan">Fan cards only</option><option value="non-fan">Non-fan cards only</option></select></label>
-        <label>Released after<input type="date" value={releasedAfter} onChange={e => setReleasedAfter(e.target.value)}/></label>
-        <label>Released before<input type="date" value={releasedBefore} onChange={e => setReleasedBefore(e.target.value)}/></label>
+        <TypedDateField label="Released after" value={releasedAfter} onChange={setReleasedAfter}/>
+        <TypedDateField label="Released before" value={releasedBefore} onChange={setReleasedBefore}/>
         <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently added</option><option value="release-newest">Release date (newest first)</option><option value="release-oldest">Release date (oldest first)</option><option value="artist">Artist (A–Z)</option><option value="status">Status</option></select></label>
         <button type="button" className="secondary reset-filters" disabled={!hasFilters && sort === "recent"} onClick={clearFilters}>Clear filters</button>
       </div>
