@@ -122,10 +122,10 @@ export default function Admin() {
       if (image) {
         if (!image.type.startsWith("image/")) throw new Error("Please choose an image file.");
         const uploadPath = crypto.randomUUID() + "-" + image.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const { error: uploadError } = await supabase.storage.from("card-images").upload(uploadPath, image);
+        const { error: uploadError } = await supabase.storage.from("card-image").upload(uploadPath, image);
         if (uploadError) throw uploadError;
         path = uploadPath;
-        image_url = supabase.storage.from("card-images").getPublicUrl(uploadPath).data.publicUrl;
+        image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
       }
       const { error } = await supabase.from("cards").insert({ game_id: gameId, name: cardName.trim(), description, status, image_url });
       if (error) throw error;
@@ -134,7 +134,7 @@ export default function Admin() {
       if (fileInput.current) fileInput.current.value = "";
     } catch (error) {
       if (path) {
-        try { await supabase.storage.from("card-images").remove([path]); }
+        try { await supabase.storage.from("card-image").remove([path]); }
         catch { /* Preserve the original save error. */ }
       }
       setCardFeedback({ kind: "error", text: "Could not save card: " + errorText(error) });

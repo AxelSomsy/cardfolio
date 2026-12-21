@@ -5,7 +5,7 @@ A public game design portfolio built with Next.js and Supabase.
 ## 1. Prerequisites
 - Node.js 20+
 - A Supabase project with the `games`, `cards`, and `card_versions` tables
-- A public Storage bucket named `card-images`
+- A public Storage bucket named `card-image`
 
 ## 2. Local configuration
 Copy `.env.example` to `.env.local` and enter the project's URL and public publishable (or legacy anon) key. Never use a secret or service_role key here.
