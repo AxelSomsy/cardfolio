@@ -34,3 +34,99 @@
 @media(max-width:600px){.manager-filters{grid-template-columns:1fr}.manage-card-list li{gap:9px}.manage-card-thumb{width:42px;height:61px}.manage-card-list button{padding:9px 11px}.card-management,.card-editor{padding:16px}}
 
 .card-credit{display:flex;align-items:baseline;gap:18px;margin:12px 0 28px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}.card-credit dt{font-weight:600;color:var(--gold);flex:none}.card-credit dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* Tavern atmosphere and homepage portrait */
+:root {
+  --bg: #250f23;
+  --panel: #291526;
+  --line: #69404d;
+  --text: #fff3e5;
+  --muted: #d3bfc5;
+  --gold: #f0c887;
+  --purple: #a76f95;
+}
+body {
+  min-height: 100vh;
+  background: var(--bg);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(33, 11, 28, .12) 0%, rgba(33, 11, 28, .18) 55%, rgba(30, 10, 25, .48) 100%),
+    url('/images/tavern-background.webp') center bottom / cover no-repeat;
+}
+body { isolation: isolate; }
+.intro, .detailSection p { color: #ead7d4; }
+.nav { border-bottom-color: #9c69745c; }
+.home-hero {
+  max-width: none;
+  min-height: 465px;
+  padding: 28px 0 0;
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(0, 1.45fr);
+  gap: clamp(24px, 5vw, 68px);
+  align-items: center;
+}
+.hero-avatar {
+  min-width: 0;
+  display: flex;
+  align-self: stretch;
+  justify-content: center;
+  align-items: flex-end;
+}
+.hero-avatar img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 310px;
+  max-height: 465px;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 10px 24px rgba(20, 6, 18, .48));
+}
+.hero-copy { min-width: 0; padding: 42px 0; }
+.hero-copy h1 { font-size: clamp(44px, 5.7vw, 78px); }
+.home .collection {
+  position: relative;
+  padding: 34px 28px 36px;
+  background: rgba(36, 15, 32, .91);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(24, 6, 19, .25);
+}
+.card { background: #351c30; }
+.art { background: linear-gradient(145deg,#492439,#271326); }
+.game { background: #321b2dcc; }
+.game.active { background: #6a293f; border-color: #c28c72; color: #ffe2ad; }
+.filters input, select, input, textarea { background: #281526; }
+.detailArt { background: #281526; }
+.detailSection { background: rgba(36,15,32,.65); padding: 25px 20px; }
+.manage-card-list li { background: #261422; }
+.manage-card-list li.selected { background: #492437; }
+.manage-card-thumb { background: #432238; }
+@media (max-width: 780px) {
+  .home-hero { grid-template-columns: minmax(130px,.7fr) minmax(0,1.3fr); gap: 20px; min-height: 340px; padding-top: 20px; }
+  .hero-avatar img { max-height: 370px; }
+  .hero-copy { padding: 26px 0; }
+  .hero-copy .stats { gap: 18px; margin-top: 24px; flex-wrap: wrap; }
+  .hero-copy .intro { font-size: 16px; }
+  .home .collection { padding: 24px 18px; }
+}
+@media (max-width: 520px) {
+  .home-hero { grid-template-columns: 1fr; gap: 0; padding: 18px 0 24px; min-height: 0; }
+  .hero-avatar { justify-content: flex-start; }
+  .hero-avatar img { width: auto; height: 230px; max-width: 100%; }
+  .hero-copy { padding: 8px 0 0; }
+  .hero-copy h1 { font-size: 44px; margin: 14px 0; }
+  .home .collection { padding: 22px 14px; }
+  .home .sectionHead { gap: 10px; align-items: baseline; }
+  .home .sectionHead > span { flex-shrink: 0; }
+  .home .sectionHead h2 { font-size: 27px; }
+  .home .filters input { min-width: 0; width: 100%; }
+  .home .grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,170px),1fr)); gap: 14px; }
+  body::before { background-position: center, 60% bottom; }
+}

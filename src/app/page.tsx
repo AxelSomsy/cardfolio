@@ -34,13 +34,18 @@ export default function Home() {
     c.name.toLowerCase().includes(query.toLowerCase())
   ), [cards, gameId, status, query]);
 
-  return <main className="shell">
+  return <main className="shell home">
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
-    <section className="hero">
-      <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>
-      <h1>Card game <em>design</em></h1>
-      <p className="intro">A portfolio showcasing cards I’ve created for different projects, both as a fan and as a professional.</p>
-      <div className="stats"><div><b>{games.length}</b><span>Games</span></div><div><b>{cards.length}</b><span>Cards</span></div><div><b>{cards.filter(c => c.status === "published").length}</b><span>Published</span></div></div>
+    <section className="hero home-hero">
+      <div className="hero-avatar">
+        <img src="/images/axel-avatar.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
+      </div>
+      <div className="hero-copy">
+        <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>
+        <h1>Card game <em>design</em></h1>
+        <p className="intro">A portfolio showcasing cards I’ve created for different projects, both as a fan and as a professional.</p>
+        <div className="stats"><div><b>{games.length}</b><span>Games</span></div><div><b>{cards.length}</b><span>Cards</span></div><div><b>{cards.filter(c => c.status === "published").length}</b><span>Published</span></div></div>
+      </div>
     </section>
     <section className="collection">
       <div className="sectionHead"><div><p className="eyebrow">COLLECTION</p><h2>Explore the binders</h2></div><span className="muted">{games.length} {games.length === 1 ? "game" : "games"}</span></div>
