@@ -54,7 +54,10 @@ export default function Home() {
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
     <section className="hero home-hero">
       <div className="hero-avatar">
-        <img src="/images/axel-avatar-open.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
+        <div className="avatar-portrait">
+          <img className="avatar-closed" src="/images/axel-avatar.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
+          <img className="avatar-open" src="/images/axel-avatar-open.webp" alt="" aria-hidden="true" width={1301} height={2048} loading="eager"/>
+        </div>
       </div>
       <div className="hero-copy">
         <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>

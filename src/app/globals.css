@@ -286,3 +286,36 @@ body { isolation: isolate; }
 .binder-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .binder-options[hidden] { display: none; }
 .binder-summary { overflow-wrap: anywhere; }
+
+/* Homepage avatar expression and hover glow */
+.avatar-portrait {
+  display: grid;
+  width: min(100%, 310px);
+  align-items: end;
+  justify-items: center;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 10px 24px rgba(20, 6, 18, .48));
+  transition: transform 200ms ease-out, filter 200ms ease-out;
+}
+.hero-avatar .avatar-portrait img {
+  grid-area: 1 / 1;
+  filter: none;
+  transition: opacity 100ms ease-in-out;
+}
+.avatar-portrait .avatar-open { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .avatar-portrait:hover {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, .6))
+            drop-shadow(0 0 15px rgba(255, 255, 255, .3));
+  }
+  .avatar-portrait:hover .avatar-open { opacity: 1; }
+  .avatar-portrait:hover .avatar-closed { opacity: 0; }
+}
+@media (max-width: 520px) {
+  .avatar-portrait { width: auto; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-portrait, .hero-avatar .avatar-portrait img { transition: none; }
+  .avatar-portrait:hover { transform: none; }
+}
