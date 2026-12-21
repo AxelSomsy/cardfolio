@@ -37,9 +37,9 @@ export default function Home() {
   return <main className="shell">
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
     <section className="hero">
-      <p className="eyebrow">GAME DESIGN PORTFOLIO</p>
-      <h1>Ideas take shape<br/><em>card by card.</em></h1>
-      <p className="intro">A portfolio of card game creations, experiments, and design iterations.</p>
+      <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>
+      <h1>Card game <em>design</em></h1>
+      <p className="intro">A portfolio showcasing cards I’ve created for different projects, both as a fan and as a professional.</p>
       <div className="stats"><div><b>{games.length}</b><span>Games</span></div><div><b>{cards.length}</b><span>Cards</span></div><div><b>{cards.filter(c => c.status === "published").length}</b><span>Published</span></div></div>
     </section>
     <section className="collection">
