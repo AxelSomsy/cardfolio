@@ -130,3 +130,18 @@ body { isolation: isolate; }
   .home .grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,170px),1fr)); gap: 14px; }
   body::before { background-position: center, 60% bottom; }
 }
+
+/* Card dates */
+.card-credit {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+  column-gap: 22px;
+  row-gap: 13px;
+  align-items: baseline;
+}
+.card-credit dd.muted { font-size: inherit; }
+.editor-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 520px) {
+  .card-credit { grid-template-columns: minmax(96px, max-content) minmax(0,1fr); column-gap: 12px; }
+  .editor-dates { grid-template-columns: 1fr; }
+}
