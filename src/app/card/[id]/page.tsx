@@ -25,12 +25,26 @@ export default function CardPage() {
     {card.image_url && <img className="detailArt" src={card.image_url} alt={card.name}/>}
     <dl className="card-credit">
       <dt>Artist</dt><dd className={card.artist?.trim() ? "" : "muted"}>{card.artist?.trim() || "The artist hasn't been added yet."}</dd>
+      <dt>Fan card</dt><dd>{card.is_fan_card === true ? "Yes" : "No"}</dd>
       <dt>Design date</dt><dd className={card.design_date ? "" : "muted"}>{card.design_date ? <time dateTime={card.design_date}>{formatCardDate(card.design_date)}</time> : "Not added yet."}</dd>
       {card.status === "published" && <><dt>Publication date</dt><dd className={card.publication_date ? "" : "muted"}>{card.publication_date ? <time dateTime={card.publication_date}>{formatCardDate(card.publication_date)}</time> : "Not added yet."}</dd></>}
     </dl>
     <section className="detailSection"><h2>Description</h2><p>{card.description || "No description yet."}</p></section>
     <section className="detailSection"><h2>Design intent</h2><p>{card.design_notes || "Not documented yet."}</p></section>
     <section className="detailSection"><h2>Design process</h2><p>{card.process || "Not documented yet."}</p></section>
-    <section className="detailSection"><h2>Version history</h2>{versions.length ? versions.map(v => <article className="version" key={v.id}><b>{v.version_name || "Version"}</b><span>{v.version_date || ""}</span><p>{v.notes}</p>{v.image_url && <img src={v.image_url} alt="Card version"/>}</article>) : <p className="muted">No previous versions documented yet.</p>}</section>
+    <section className="detailSection">
+      <h2>Version history</h2>
+      {versions.length ? <ul className="version-gallery">{versions.map(v => <li key={v.id}>
+        <details className="version-tile">
+          <summary>
+            <div className="version-thumbnail">
+              {v.image_url ? <img src={v.image_url} alt={v.version_name ? `${card.name} — ${v.version_name}` : `${card.name} — previous version`} loading="lazy"/> : <span className="muted">No image added</span>}
+            </div>
+            <div className="version-caption"><div><b>{v.version_name || "Version"}</b>{v.version_date && <time dateTime={v.version_date}>{formatCardDate(v.version_date)}</time>}</div><span className="version-toggle" aria-hidden="true"/></div>
+          </summary>
+          <p className="version-notes">{v.notes?.trim() || "No notes added yet."}</p>
+        </details>
+      </li>)}</ul> : <p className="muted">No previous versions documented yet.</p>}
+    </section>
   </main>;
 }

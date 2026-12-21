@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { filterCollectionCards, getArtistOptions, type CollectionCard } from "@/lib/collection-filters";
 
 type Game = { id: string; name: string; description: string | null; cover_url: string | null };
-type Card = { id: string; game_id: string; name: string; image_url: string | null; status: string | null; description: string | null };
+type Card = CollectionCard;
 
 export default function Home() {
   const [games, setGames] = useState<Game[]>([]);
@@ -13,6 +14,11 @@ export default function Home() {
   const [gameId, setGameId] = useState("all");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
+  const [artist, setArtist] = useState("all");
+  const [fan, setFan] = useState("all");
+  const [releasedAfter, setReleasedAfter] = useState("");
+  const [releasedBefore, setReleasedBefore] = useState("");
+  const [sort, setSort] = useState("recent");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -28,17 +34,22 @@ export default function Home() {
     load();
   }, []);
 
-  const visible = useMemo(() => cards.filter(c =>
-    (gameId === "all" || c.game_id === gameId) &&
-    (status === "all" || c.status === status) &&
-    c.name.toLowerCase().includes(query.toLowerCase())
-  ), [cards, gameId, status, query]);
+  const artistOptions = useMemo(() => getArtistOptions(cards), [cards]);
+  const visible = useMemo(() => filterCollectionCards(cards, {
+    gameId, query, status, artist, fan, releasedAfter, releasedBefore, sort
+  }), [cards, gameId, query, status, artist, fan, releasedAfter, releasedBefore, sort]);
+  const hasFilters = gameId !== "all" || query.trim() !== "" || status !== "all" || artist !== "all" || fan !== "all" || !!releasedAfter || !!releasedBefore;
+  const invalidRange = !!releasedAfter && !!releasedBefore && releasedAfter >= releasedBefore;
+  function clearFilters() {
+    setGameId("all"); setQuery(""); setStatus("all"); setArtist("all");
+    setFan("all"); setReleasedAfter(""); setReleasedBefore(""); setSort("recent");
+  }
 
   return <main className="shell home">
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
     <section className="hero home-hero">
       <div className="hero-avatar">
-        <img src="/images/axel-avatar.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
+        <img src="/images/axel-avatar-open.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
       </div>
       <div className="hero-copy">
         <p className="eyebrow">Axel Somsy <strong>· CARD DESIGN PORTFOLIO</strong></p>
@@ -53,9 +64,20 @@ export default function Home() {
         <button className={gameId === "all" ? "game active" : "game"} onClick={() => setGameId("all")}>All games</button>
         {games.map(g => <button key={g.id} className={gameId === g.id ? "game active" : "game"} onClick={() => setGameId(g.id)}>{g.name}</button>)}
       </div>
-      <div className="filters"><input placeholder="Search cards…" value={query} onChange={e => setQuery(e.target.value)}/><select value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="unreleased">Unreleased</option><option value="prototype">Prototype</option></select></div>
-      {loading ? <p className="muted">Loading the collection…</p> : loadError ? <p role="alert" className="notice error">{loadError}</p> : visible.length === 0 ? <div className="empty"><span>✧</span><h3>{query || status !== "all" ? "No matching cards" : "No cards yet"}</h3><p>{query || status !== "all" ? "Try changing the search or filters." : "The collection will appear here as cards are added."}</p></div> :
-        <div className="grid">{visible.map(c => <Link className="card" href={`/card/${c.id}`} key={c.id}><div className="art">{c.image_url ? <img src={c.image_url} alt={c.name}/> : <span>✦</span>}<small>{c.status ?? "prototype"}</small></div><h3>{c.name}</h3><p>{c.description || "View card details"}</p></Link>)}</div>}
+      <div className="collection-filters" aria-label="Filter cards">
+        <label className="filter-search">Search cards<input type="search" placeholder="Search by card name…" value={query} onChange={e => setQuery(e.target.value)}/></label>
+        <label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="unreleased">Unreleased</option><option value="prototype">Prototype</option></select></label>
+        <label>Artist<select value={artist} onChange={e => setArtist(e.target.value)}><option value="all">All artists</option><option value="missing">Artist not added yet</option>{artistOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <label>Fan card<select value={fan} onChange={e => setFan(e.target.value)}><option value="all">All cards</option><option value="fan">Fan cards only</option><option value="non-fan">Non-fan cards only</option></select></label>
+        <label>Released after<input type="date" value={releasedAfter} onChange={e => setReleasedAfter(e.target.value)}/></label>
+        <label>Released before<input type="date" value={releasedBefore} onChange={e => setReleasedBefore(e.target.value)}/></label>
+        <label>Sort by<select value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently added</option><option value="release-newest">Release date (newest first)</option><option value="release-oldest">Release date (oldest first)</option><option value="artist">Artist (A–Z)</option><option value="status">Status</option></select></label>
+        <button type="button" className="secondary reset-filters" disabled={!hasFilters && sort === "recent"} onClick={clearFilters}>Clear filters</button>
+      </div>
+      {invalidRange && <p role="alert" className="notice error filter-error">The “released before” date must be later than the “released after” date.</p>}
+      {!loading && !loadError && <p className="filter-count muted" aria-live="polite">{visible.length} {visible.length === 1 ? "card" : "cards"}{hasFilters ? " matching filters" : ""}</p>}
+      {loading ? <p className="muted">Loading the collection…</p> : loadError ? <p role="alert" className="notice error">{loadError}</p> : visible.length === 0 ? <div className="empty"><span>✧</span><h3>{hasFilters ? "No matching cards" : "No cards yet"}</h3><p>{hasFilters ? "Try changing the search or filters." : "The collection will appear here as cards are added."}</p></div> :
+        <div className="grid">{visible.map(c => <Link className="card" href={`/card/${c.id}`} key={c.id}><div className="art">{c.image_url ? <img src={c.image_url} alt={c.name}/> : <span>✦</span>}<small>{c.status ?? "prototype"}</small>{c.is_fan_card && <small className="fan-card-badge">Fan card</small>}</div><h3>{c.name}</h3><p>{c.description || "View card details"}</p></Link>)}</div>}
     </section>
     <footer>CARDFOLIO <span>— A game design portfolio</span></footer>
   </main>;

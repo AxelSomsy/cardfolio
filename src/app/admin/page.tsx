@@ -13,6 +13,7 @@ type Card = {
   name: string;
   description: string | null;
   artist: string | null;
+  is_fan_card: boolean;
   design_date: string | null;
   publication_date: string | null;
   design_notes: string | null;
@@ -20,7 +21,7 @@ type Card = {
   status: string | null;
   image_url: string | null;
 };
-const cardFields = "id, game_id, name, artist, design_date, publication_date, description, design_notes, process, status, image_url";
+const cardFields = "id, game_id, name, artist, is_fan_card, design_date, publication_date, description, design_notes, process, status, image_url";
 const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
 type Area = "login" | "binder" | "card";
@@ -47,6 +48,7 @@ export default function Admin() {
   const [gameId, setGameId] = useState("");
   const [cardName, setCardName] = useState("");
   const [artist, setArtist] = useState("");
+  const [isFanCard, setIsFanCard] = useState(false);
   const [designDate, setDesignDate] = useState("");
   const [publicationDate, setPublicationDate] = useState("");
   const [description, setDescription] = useState("");
@@ -86,7 +88,7 @@ export default function Admin() {
   }
 
   function resetEditor() {
-    setEditing(null); setCardName(""); setArtist(""); setDesignDate(""); setPublicationDate(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
+    setEditing(null); setCardName(""); setArtist(""); setIsFanCard(false); setDesignDate(""); setPublicationDate(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -96,6 +98,7 @@ export default function Admin() {
     setGameId(card.game_id ?? "");
     setCardName(card.name);
     setArtist(card.artist ?? "");
+    setIsFanCard(card.is_fan_card === true);
     setDesignDate(card.design_date ?? "");
     setPublicationDate(card.publication_date ?? "");
     setDescription(card.description ?? "");
@@ -201,7 +204,7 @@ export default function Admin() {
         image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
       }
       const values = {
-        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, design_date: designDate || null, publication_date: publicationDate || null, description, design_notes: designNotes, process, status, image_url
+        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, is_fan_card: isFanCard, design_date: designDate || null, publication_date: publicationDate || null, description, design_notes: designNotes, process, status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
@@ -263,7 +266,7 @@ export default function Admin() {
             <Link href={"/card/" + card.id} className="manage-card-thumb" aria-label={"View " + card.name}>
               {card.image_url ? <img src={card.image_url} alt={card.name}/> : <span aria-hidden="true">✦</span>}
             </Link>
-            <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}</span>{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
+            <div className="manage-card-text"><Link href={"/card/" + card.id}>{card.name}</Link><span className="muted">{games.find(game=>game.id===card.game_id)?.name ?? "No binder"} · {statusLabel(card.status)}{card.is_fan_card ? " · Fan card" : ""}</span>{card.design_date && <span className="muted">Designed: {formatCardDate(card.design_date)}</span>}{card.publication_date && <span className="muted">Publication date: {formatCardDate(card.publication_date)}</span>}</div>
             <button type="button" className="secondary edit-action" disabled={busy !== null} onClick={()=>editCard(card)}>{editing?.id === card.id ? "Editing" : "Edit"}</button>
           </li>)}</ul>}
         </section>
@@ -277,6 +280,7 @@ export default function Admin() {
           <label>Design notes<textarea value={designNotes} onChange={e=>setDesignNotes(e.target.value)} rows={3}/></label>
           <label>Design process<textarea value={process} onChange={e=>setProcess(e.target.value)} rows={3}/></label>
           <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="prototype">Prototype</option><option value="unreleased">Unreleased</option><option value="published">Published</option></select></label>
+          <label className="fan-card-check"><input type="checkbox" checked={isFanCard} onChange={e=>setIsFanCard(e.target.checked)}/>This is a fan card</label>
           <div className="editor-dates"><label>Design date (optional)<input type="date" value={designDate} onChange={e=>setDesignDate(e.target.value)}/></label><label>Publication date (optional)<input type="date" value={publicationDate} onChange={e=>setPublicationDate(e.target.value)}/></label></div>
           {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt={"Current image of " + editing.name}/><span className="muted">Current image. Choose a replacement only if you want to change it.</span></div>}
           <label>{editing ? "Replace card image (optional)" : "Card image"}<input ref={fileInput} type="file" accept="image/*" onChange={e=>setImage(e.target.files?.[0] ?? null)}/></label>
