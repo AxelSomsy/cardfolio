@@ -61,7 +61,8 @@ export default function Home() {
     <nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/admin" className="adminLink">Administration ↗</Link></nav>
     <section className="hero home-hero">
       <div className="hero-avatar">
-        <button type="button" className="avatar-portrait" aria-label="Discover a random card" title="Discover a random card" disabled={loading || !!loadError || !cards.length} onClick={openRandomCard}>
+        <button type="button" className="avatar-portrait" aria-label="Click to see a random card" title="Click to see a random card" disabled={loading || !!loadError || !cards.length} onClick={openRandomCard}>
+          <span className="avatar-hint">Click to see a random card</span>
           <img className="avatar-closed" src="/images/axel-avatar.webp" alt="Axel Somsy's illustrated avatar" width={1301} height={2048} fetchPriority="high"/>
           <img className="avatar-open" src="/images/axel-avatar-open.webp" alt="" aria-hidden="true" width={1301} height={2048} loading="eager"/>
         </button>

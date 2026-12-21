@@ -298,7 +298,7 @@ body { isolation: isolate; }
   transition: transform 200ms ease-out, filter 200ms ease-out;
 }
 .hero-avatar .avatar-portrait img {
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   filter: none;
   transition: opacity 100ms ease-in-out;
 }
@@ -366,4 +366,16 @@ body { isolation: isolate; }
 .hero-avatar button.avatar-portrait:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 6px;
+}
+
+/* Visible invitation to discover a card. */
+.avatar-hint {
+  grid-area: 1 / 1;
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  letter-spacing: .025em;
 }
