@@ -18,13 +18,13 @@ export default function CardPage() {
     }
     if (params.id) load();
   }, [params.id]);
-  if (!card) return <main className="shell"><Link href="/">← Retour à la collection</Link><p className="muted">Chargement ou carte introuvable…</p></main>;
+  if (!card) return <main className="shell"><Link href="/">← Back to collection</Link><p className="muted">Loading card or card not found…</p></main>;
   return <main className="shell detail"><nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/">← Collection</Link></nav>
-    <p className="eyebrow">{card.games?.name ?? "CARTE"} · {card.status}</p><h1>{card.name}</h1>
+    <p className="eyebrow">{card.games?.name ?? "CARD"} · {card.status}</p><h1>{card.name}</h1>
     {card.image_url && <img className="detailArt" src={card.image_url} alt={card.name}/>}
-    <section className="detailSection"><h2>Description</h2><p>{card.description || "Aucune description pour le moment."}</p></section>
-    <section className="detailSection"><h2>Intention de design</h2><p>{card.design_notes || "À compléter."}</p></section>
-    <section className="detailSection"><h2>Processus de création</h2><p>{card.process || "À compléter."}</p></section>
-    <section className="detailSection"><h2>Historique des versions</h2>{versions.length ? versions.map(v => <article className="version" key={v.id}><b>{v.version_name || "Version"}</b><span>{v.version_date || ""}</span><p>{v.notes}</p>{v.image_url && <img src={v.image_url} alt="Version de la carte"/>}</article>) : <p className="muted">Aucune version documentée pour le moment.</p>}</section>
+    <section className="detailSection"><h2>Description</h2><p>{card.description || "No description yet."}</p></section>
+    <section className="detailSection"><h2>Design intent</h2><p>{card.design_notes || "Not documented yet."}</p></section>
+    <section className="detailSection"><h2>Design process</h2><p>{card.process || "Not documented yet."}</p></section>
+    <section className="detailSection"><h2>Version history</h2>{versions.length ? versions.map(v => <article className="version" key={v.id}><b>{v.version_name || "Version"}</b><span>{v.version_date || ""}</span><p>{v.notes}</p>{v.image_url && <img src={v.image_url} alt="Card version"/>}</article>) : <p className="muted">No previous versions documented yet.</p>}</section>
   </main>;
 }

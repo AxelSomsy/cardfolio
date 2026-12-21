@@ -1,1 +1,8 @@
-node_modules\n.next\n.env.local\n.DS_Store\n
+node_modules
+.next
+.env*
+!.env.example
+.DS_Store
+.vercel
+*.tsbuildinfo
+next-env.d.ts
