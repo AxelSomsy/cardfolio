@@ -6,6 +6,9 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { formatCardDate, todayDesignDate } from "@/lib/card-date";
 import VersionManager from "@/components/VersionManager";
+import RichTextEditor from "@/components/RichTextEditor";
+import { makeDraft, plainText, storedContent, type ContentBlock, type DraftBlock } from "@/lib/rich-text";
+import { uploadArtwork, saveContent, cleanupUnreferencedUploads, type FreshUpload } from "@/lib/rich-text-storage";
 
 type Game = { id: string; name: string };
 type Card = {
@@ -13,17 +16,20 @@ type Card = {
   game_id: string | null;
   name: string;
   description: string | null;
+  description_content: ContentBlock[] | null;
   artist: string | null;
   modified_by_chatgpt: boolean;
   is_fan_card: boolean;
   design_date: string | null;
   publication_date: string | null;
   design_notes: string | null;
+  design_notes_content: ContentBlock[] | null;
   process: string | null;
+  process_content: ContentBlock[] | null;
   status: string | null;
   image_url: string | null;
 };
-const cardFields = "id, game_id, name, artist, modified_by_chatgpt, is_fan_card, design_date, publication_date, description, design_notes, process, status, image_url";
+const cardFields = "id, game_id, name, artist, modified_by_chatgpt, is_fan_card, design_date, publication_date, description, description_content, design_notes, design_notes_content, process, process_content, status, image_url";
 const statusLabel = (value: string | null) => value === "published" ? "Published" : value === "unreleased" ? "Unreleased" : "Prototype";
 type Feedback = { kind: "success" | "error"; text: string };
 type Area = "login" | "binder" | "card" | "version";
@@ -54,9 +60,9 @@ export default function Admin() {
   const [isFanCard, setIsFanCard] = useState(false);
   const [designDate, setDesignDate] = useState("");
   const [publicationDate, setPublicationDate] = useState("");
-  const [description, setDescription] = useState("");
-  const [designNotes, setDesignNotes] = useState("");
-  const [process, setProcess] = useState("");
+  const [description, setDescription] = useState<DraftBlock[]>(() => makeDraft());
+  const [designNotes, setDesignNotes] = useState<DraftBlock[]>(() => makeDraft());
+  const [process, setProcess] = useState<DraftBlock[]>(() => makeDraft());
   const [cards, setCards] = useState<Card[]>([]);
   const [cardsLoading, setCardsLoading] = useState(false);
   const [cardsError, setCardsError] = useState<Feedback | null>(null);
@@ -94,7 +100,7 @@ export default function Admin() {
   }
 
   function resetEditor() {
-    setEditing(null); setCardName(""); setArtist(""); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(""); setPublicationDate(""); setDescription(""); setDesignNotes(""); setProcess(""); setStatus("prototype"); setImage(null);
+    setEditing(null); setCardName(""); setArtist(""); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(""); setPublicationDate(""); setDescription(makeDraft()); setDesignNotes(makeDraft()); setProcess(makeDraft()); setStatus("prototype"); setImage(null);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -115,9 +121,9 @@ export default function Admin() {
     setIsFanCard(card.is_fan_card === true);
     setDesignDate(card.design_date ?? "");
     setPublicationDate(card.publication_date ?? "");
-    setDescription(card.description ?? "");
-    setDesignNotes(card.design_notes ?? "");
-    setProcess(card.process ?? "");
+    setDescription(makeDraft(card.description_content, card.description ?? ""));
+    setDesignNotes(makeDraft(card.design_notes_content, card.design_notes ?? ""));
+    setProcess(makeDraft(card.process_content, card.process ?? ""));
     setStatus(card.status ?? "prototype");
     setImage(null); setCardFeedback(null);
     if (fileInput.current) fileInput.current.value = "";
@@ -206,23 +212,25 @@ export default function Admin() {
     e.preventDefault();
     if (busy || !isAdmin || !gameId || !cardName.trim()) return;
     setBusy("card"); setCardFeedback(null);
-    let path: string | null = null;
+    const uploads: FreshUpload[] = [];
+    const cardId = editing?.id ?? crypto.randomUUID();
     try {
       let image_url: string | null = editing?.image_url ?? null;
       if (image) {
         if (!image.type.startsWith("image/")) throw new Error("Please choose an image file.");
         const uploadPath = crypto.randomUUID() + "-" + image.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const { error: uploadError } = await supabase.storage.from("card-image").upload(uploadPath, image);
-        if (uploadError) throw uploadError;
-        path = uploadPath;
-        image_url = supabase.storage.from("card-image").getPublicUrl(uploadPath).data.publicUrl;
+        image_url = await uploadArtwork(image, uploadPath, uploads);
       }
+      const prefix = "notes/cards/" + cardId;
+      const descriptionBlocks = await saveContent(description, prefix + "/description", uploads);
+      const noteBlocks = await saveContent(designNotes, prefix + "/design-notes", uploads);
+      const processBlocks = await saveContent(process, prefix + "/design-process", uploads);
       const values = {
-        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designDate ? { design_date: designDate || null } : {}), publication_date: publicationDate || null, description, design_notes: designNotes, process, status, image_url
+        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designDate ? { design_date: designDate || null } : {}), publication_date: publicationDate || null, description: plainText(descriptionBlocks), description_content: storedContent(descriptionBlocks), design_notes: plainText(noteBlocks), design_notes_content: storedContent(noteBlocks), process: plainText(processBlocks), process_content: storedContent(processBlocks), status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
-        : supabase.from("cards").insert(values);
+        : supabase.from("cards").insert({ id: cardId, ...values });
       const { data, error } = await request.select(cardFields).single();
       if (error) throw error;
       // Do not delete the previous image: earlier iterations may still reference it.
@@ -231,10 +239,8 @@ export default function Admin() {
       setVersionCardId(data.id);
       resetEditor();
     } catch (error) {
-      if (path) {
-        try { await supabase.storage.from("card-image").remove([path]); }
-        catch { /* Preserve the original save error. */ }
-      }
+      await cleanupUnreferencedUploads(uploads, async () => supabase.from("cards")
+        .select("image_url, description_content, design_notes_content, process_content").eq("id", cardId).maybeSingle());
       setCardFeedback({ kind: "error", text: "Could not save card: " + errorText(error) });
     } finally { setBusy(null); }
   }
@@ -294,9 +300,9 @@ export default function Admin() {
             <label>Artist (optional)<input value={artist} onChange={e=>setArtist(e.target.value)} placeholder="Artist name"/></label>
             <label className="fan-card-check chatgpt-credit-check"><input type="checkbox" checked={modifiedByChatGPT} onChange={e=>setModifiedByChatGPT(e.target.checked)}/>Modified by ChatGPT</label>
           </div>
-          <label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={3}/></label>
-          <label>Design notes<textarea value={designNotes} onChange={e=>setDesignNotes(e.target.value)} rows={3}/></label>
-          <label>Design process<textarea value={process} onChange={e=>setProcess(e.target.value)} rows={3}/></label>
+          <RichTextEditor key={"description-" + (editing?.id ?? "new")} label="Description" value={description} onChange={setDescription} disabled={busy !== null}/>
+          <RichTextEditor key={"design-notes-" + (editing?.id ?? "new")} label="Design notes" value={designNotes} onChange={setDesignNotes} disabled={busy !== null}/>
+          <RichTextEditor key={"process-" + (editing?.id ?? "new")} label="Design process" value={process} onChange={setProcess} disabled={busy !== null}/>
           <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="prototype">Prototype</option><option value="unreleased">Unreleased</option><option value="published">Published</option></select></label>
           <label className="fan-card-check"><input type="checkbox" checked={isFanCard} onChange={e=>setIsFanCard(e.target.checked)}/>This is a fan card</label>
           <div className="editor-dates"><label>{editing ? "Design date (optional)" : "Design date (defaults to today)"}<input type="date" value={designDate || (editing ? "" : todayDesignDate())} onChange={e=>setDesignDate(e.target.value)}/></label><label>Publication date (optional)<input type="date" value={publicationDate} onChange={e=>setPublicationDate(e.target.value)}/></label></div>

@@ -5,6 +5,9 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { formatCardDate } from "@/lib/card-date";
 import { versionFields, type CardVersion } from "@/lib/card-version";
+import RichTextEditor from "@/components/RichTextEditor";
+import { makeDraft, plainText, storedContent, type DraftBlock } from "@/lib/rich-text";
+import { uploadArtwork, saveContent, cleanupUnreferencedUploads, type FreshUpload } from "@/lib/rich-text-storage";
 
 type Feedback = { kind: "success" | "error"; text: string };
 type Props = {
@@ -25,7 +28,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
   const [editing, setEditing] = useState<CardVersion | null>(null);
   const [versionName, setVersionName] = useState("");
   const [versionDate, setVersionDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState<DraftBlock[]>(() => makeDraft());
   const [image, setImage] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,14 +52,14 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
   }, [card.id]);
 
   function resetEditor() {
-    setEditing(null); setVersionName(""); setVersionDate(""); setNotes(""); setImage(null);
+    setEditing(null); setVersionName(""); setVersionDate(""); setNotes(makeDraft()); setImage(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
   function editVersion(version: CardVersion) {
     if (disabled) return;
     setEditing(version); setVersionName(version.version_name ?? ""); setVersionDate(version.version_date ?? "");
-    setNotes(version.notes ?? ""); setImage(null); setFeedback(null);
+    setNotes(makeDraft(version.notes_content, version.notes ?? "")); setImage(null); setFeedback(null);
     if (inputRef.current) inputRef.current.value = "";
     requestAnimationFrame(() => { formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); nameRef.current?.focus({ preventScroll: true }); });
   }
@@ -69,19 +72,17 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
       return;
     }
     setSaving(true); onSavingChange(true); setFeedback(null);
-    let newPath: string | null = null;
+    const uploads: FreshUpload[] = [];
     // Keep an explicit ID so we can check whether an uncertain insert was saved.
     const versionId = editing?.id ?? crypto.randomUUID();
     try {
       let imageUrl = editing?.image_url ?? null;
       if (image) {
         const path = "versions/" + card.id + "/" + crypto.randomUUID() + "-" + image.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const { error: uploadError } = await supabase.storage.from("card-image").upload(path, image);
-        if (uploadError) throw uploadError;
-        newPath = path;
-        imageUrl = supabase.storage.from("card-image").getPublicUrl(path).data.publicUrl;
+        imageUrl = await uploadArtwork(image, path, uploads);
       }
-      const values = { version_name: versionName.trim() || null, version_date: versionDate || null, notes: notes.trim() || null, image_url: imageUrl };
+      const noteBlocks = await saveContent(notes, "notes/versions/" + versionId, uploads);
+      const values = { version_name: versionName.trim() || null, version_date: versionDate || null, notes: plainText(noteBlocks) || null, notes_content: storedContent(noteBlocks), image_url: imageUrl };
       const request = editing
         ? supabase.from("card_versions").update(values).eq("id", versionId).eq("card_id", card.id)
         : supabase.from("card_versions").insert({ id: versionId, card_id: card.id, ...values });
@@ -95,16 +96,8 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
       setFeedback({ kind: "success", text: editing ? "Version updated." : "Previous version added to the public card page." });
       resetEditor();
     } catch (error) {
-      // Only remove a newly uploaded image if the database confirms it is not referenced.
-      // Never delete an existing version or current card image.
-      if (newPath) {
-        try {
-          const { data, error: checkError } = await supabase.from("card_versions").select("image_url")
-            .eq("id", versionId).eq("card_id", card.id).maybeSingle();
-          const uploadedUrl = supabase.storage.from("card-image").getPublicUrl(newPath).data.publicUrl;
-          if (!checkError && data?.image_url !== uploadedUrl) await supabase.storage.from("card-image").remove([newPath]);
-        } catch { /* Leave the image untouched if the outcome is uncertain. */ }
-      }
+      await cleanupUnreferencedUploads(uploads, async () => supabase.from("card_versions")
+        .select("image_url, notes_content").eq("id", versionId).eq("card_id", card.id).maybeSingle());
       setFeedback({ kind: "error", text: "Could not save version: " + errorText(error) });
     } finally { setSaving(false); onSavingChange(false); }
   }
@@ -129,7 +122,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
       </div>
       {editing?.image_url && <div className="editor-image"><img src={editing.image_url} alt="Current version image"/><span className="muted">Choose a replacement only if needed.</span></div>}
       <label>{editing?.image_url ? "Replace version image (optional)" : "Version image"}<input ref={inputRef} type="file" accept="image/*" required={!editing?.image_url} disabled={disabled} onChange={e => setImage(e.target.files?.[0] ?? null)}/></label>
-      <label>Version notes<textarea value={notes} onChange={e => setNotes(e.target.value)} rows={4} placeholder="What changed in this version?" disabled={disabled}/></label>
+      <RichTextEditor key={editing?.id ?? "new"} label="Version notes" value={notes} onChange={setNotes} placeholder="What changed in this version?" disabled={disabled}/>
       <button type="submit" disabled={disabled || (!image && !editing?.image_url)}>{saving ? "Saving version…" : editing ? "Save version" : "Add previous version"}</button>
       {feedback && <p className={"notice " + feedback.kind} role={feedback.kind === "error" ? "alert" : "status"}>{feedback.text}</p>}
     </form>
