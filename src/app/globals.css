@@ -331,3 +331,22 @@ body { isolation: isolate; }
 @media (max-width: 600px) {
   .manage-card-actions { flex-direction: column; gap: 5px; }
 }
+
+/* Card detail: reveal chapter text when it enters the viewport.
+   Headings, card metadata, and the clickable version gallery stay visible. */
+.detailSection .chapter-text {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 460ms ease-out, transform 460ms ease-out;
+}
+.detailSection .chapter-text-waiting {
+  opacity: 0;
+  transform: translateY(12px);
+}
+@media (prefers-reduced-motion: reduce), print {
+  .detailSection .chapter-text, .detailSection .chapter-text-waiting {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
