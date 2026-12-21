@@ -30,7 +30,11 @@ export default function Home() {
         supabase.from("cards").select("*").order("created_at", { ascending: false })
       ]);
       if (gamesError || cardsError) setLoadError("Unable to load the collection. Please try refreshing the page.");
-      setGames(g ?? []); setCards(c ?? []); setLoading(false);
+      const collection = c ?? [];
+      const nonEmptyGameIds = new Set(collection.map(card => card.game_id));
+      setGames((g ?? []).filter(game => nonEmptyGameIds.has(game.id)));
+      setCards(collection);
+      setLoading(false);
     }
     load();
   }, []);
@@ -63,7 +67,7 @@ export default function Home() {
       <div className="sectionHead"><div><p className="eyebrow">COLLECTION</p><h2>Explore the binders</h2></div><span className="muted">{games.length} {games.length === 1 ? "game" : "games"}</span></div>
       <div className="gameRow binder-picker">
         <button type="button" className={gameId === "all" ? "game active" : "game"} aria-pressed={gameId === "all"} onClick={() => setGameId("all")}>All games</button>
-        <button type="button" className="game binder-toggle" aria-expanded={bindersExpanded} aria-controls="binder-options" aria-label={bindersExpanded ? "Hide binders" : "Show binders"} onClick={() => setBindersExpanded(open => !open)}>{bindersExpanded ? "−" : "+"}</button>
+        {games.length > 0 && <button type="button" className="game binder-toggle" aria-expanded={bindersExpanded} aria-controls="binder-options" aria-label={bindersExpanded ? "Hide binders" : "Show binders"} onClick={() => setBindersExpanded(open => !open)}>{bindersExpanded ? "−" : "+"}</button>}
         <div className="binder-options" id="binder-options" hidden={!bindersExpanded}>
           {games.map(g => <button type="button" key={g.id} className={gameId === g.id ? "game active" : "game"} aria-pressed={gameId === g.id} onClick={() => setGameId(g.id)}>{g.name}</button>)}
         </div>
