@@ -107,8 +107,8 @@ export default function Home() {
         </fieldset>
         <fieldset className="filter-check-group">
           <legend>Card image</legend>
-          <label><input type="checkbox" checked={withAI} onChange={e => setWithAI(e.target.checked)}/>With AI modification</label>
-          <label><input type="checkbox" checked={withoutAI} onChange={e => setWithoutAI(e.target.checked)}/>Without AI modification</label>
+          <label><input type="checkbox" checked={withAI} onChange={e => setWithAI(e.target.checked)}/>With IA modification</label>
+          <label><input type="checkbox" checked={withoutAI} onChange={e => setWithoutAI(e.target.checked)}/>Without IA modification</label>
         </fieldset>
         <div className="release-date-filter">
           <div className="release-toggle" role="group" aria-label="Release date direction">

@@ -331,7 +331,7 @@ export default function Admin() {
               </div>)}
               <button type="button" className="secondary add-artist" disabled={busy !== null} onClick={() => setArtists(current => [...current, ""])}>+ Add artist</button>
             </div>
-            <label className="fan-card-check chatgpt-credit-check"><input type="checkbox" checked={modifiedByChatGPT} onChange={e=>setModifiedByChatGPT(e.target.checked)}/>Modified by ChatGPT</label>
+            <label className="fan-card-check chatgpt-credit-check"><input type="checkbox" checked={modifiedByChatGPT} onChange={e=>setModifiedByChatGPT(e.target.checked)}/>Changed with IA</label>
           </div>
           <RichTextEditor key={"description-" + (editing?.id ?? "new")} label="Description" value={description} onChange={setDescription} disabled={busy !== null}/>
           <RichTextEditor key={"design-notes-" + (editing?.id ?? "new")} label="Design notes" value={designNotes} onChange={setDesignNotes} disabled={busy !== null}/>
