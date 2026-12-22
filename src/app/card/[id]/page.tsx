@@ -34,7 +34,7 @@ function RevealText({ children, ready }: { children: ReactNode; ready: boolean }
   return <p ref={paragraph} className={waiting ? "chapter-text chapter-text-waiting" : "chapter-text"}>{children}</p>;
 }
 
-type EnlargedImage = { src: string; alt: string };
+type EnlargedImage = { src: string; alt: string; version?: CardVersion };
 
 function VersionImageViewer({ image, onDismiss }: { image: EnlargedImage; onDismiss: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -48,17 +48,24 @@ function VersionImageViewer({ image, onDismiss }: { image: EnlargedImage; onDism
     return () => { document.body.style.overflow = previousOverflow; };
   }, []);
 
-  return <dialog ref={dialogRef} className="version-lightbox" aria-label="Enlarged image"
+  return <dialog ref={dialogRef} className={`version-lightbox${image.version ? " version-lightbox-with-notes" : ""}`} aria-label={image.version ? image.alt : "Enlarged image"}
     onClose={onDismiss} onClick={event => {
       if (event.target === event.currentTarget) event.currentTarget.close();
     }}>
-    <img src={image.src} alt={image.alt}/>
+    {image.version ? <div className="version-lightbox-layout">
+      <img className="version-lightbox-art" src={image.src} alt={image.alt}/>
+      <section className="version-lightbox-description" aria-label="Version description">
+        <h2>{image.version.version_name || "Previous version"}</h2>
+        {image.version.version_date && <time dateTime={image.version.version_date}>{formatCardDate(image.version.version_date)}</time>}
+        <RichDocument content={image.version.notes_content} text={image.version.notes} emptyText="No description added yet."/>
+      </section>
+    </div> : <img src={image.src} alt={image.alt}/>}
     <button type="button" className="lightbox-close" aria-label="Close image viewer" autoFocus onClick={() => dialogRef.current?.close()}>×</button>
   </dialog>;
 }
 
 function RichDocument({ content, text, emptyText, ready, onZoom }: {
-  content: unknown; text: string | null | undefined; emptyText: string; ready?: boolean; onZoom: (image: EnlargedImage) => void;
+  content: unknown; text: string | null | undefined; emptyText: string; ready?: boolean; onZoom?: (image: EnlargedImage) => void;
 }) {
   const blocks = readContent(content, text).filter(block => block.kind === "image" || block.text.trim().length > 0);
   if (!blocks.length) {
@@ -70,9 +77,9 @@ function RichDocument({ content, text, emptyText, ready, onZoom }: {
     }
     const alt = block.caption || `Supporting image ${index + 1}`;
     return <figure className="inline-artwork" key={index}>
-      <button type="button" className="inline-artwork-zoom" aria-label={`Enlarge ${alt}`} aria-haspopup="dialog" onClick={() => onZoom({src: block.src, alt})}>
+      {onZoom ? <button type="button" className="inline-artwork-zoom" aria-label={`Enlarge ${alt}`} aria-haspopup="dialog" onClick={() => onZoom({src: block.src, alt})}>
         <img src={block.src} alt={alt} loading="lazy"/>
-      </button>
+      </button> : <img src={block.src} alt={alt} loading="lazy"/>}
       {block.caption && <figcaption>{block.caption}</figcaption>}
     </figure>;
   })}</div>;
@@ -86,7 +93,7 @@ function VersionTile({ version, cardName, onZoom }: { version: CardVersion; card
     <div className="version-media">
       {version.image_url ? <button type="button" className="version-thumbnail version-zoom-trigger" aria-label={`Enlarge ${alt}`} aria-haspopup="dialog" onClick={() => {
         if (detailsRef.current) detailsRef.current.open = true;
-        onZoom({ src: version.image_url!, alt });
+        onZoom({ src: version.image_url!, alt, version });
       }}><img src={version.image_url} alt={alt} loading="lazy"/></button> :
         <div className="version-thumbnail"><span className="muted">No image added</span></div>}
     </div>
@@ -138,7 +145,7 @@ export default function CardPage() {
     <section className="detailSection"><h2>Design process</h2><RichDocument key={card.id + "-process"} content={card.process_content} text={card.process} emptyText="Not documented yet." ready={artReady} onZoom={setEnlargedImage}/></section>
     <section className="detailSection">
       <h2>Version history</h2>
-      {versionsLoading ? <p className="muted" role="status">Loading version history…</p> : versionsError ? <p className="notice error" role="alert">{versionsError}</p> : versions.length ? <><p className="version-help muted">Click an image to enlarge it, or select its title to show or hide the version notes.</p><ul className="version-gallery">{versions.map(v => <VersionTile key={v.id} version={v} cardName={card.name} onZoom={setEnlargedImage}/>)}</ul></> : <p className="muted">No previous versions documented yet.</p>}
+      {versionsLoading ? <p className="muted" role="status">Loading version history…</p> : versionsError ? <p className="notice error" role="alert">{versionsError}</p> : versions.length ? <><p className="version-help muted">Click a version image to enlarge it and read its description, or select its title to show or hide the version notes.</p><ul className="version-gallery">{versions.map(v => <VersionTile key={v.id} version={v} cardName={card.name} onZoom={setEnlargedImage}/>)}</ul></> : <p className="muted">No previous versions documented yet.</p>}
     </section>
     {enlargedImage && <VersionImageViewer image={enlargedImage} onDismiss={() => setEnlargedImage(null)}/>}
   </main>;
