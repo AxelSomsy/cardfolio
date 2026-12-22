@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { splitArtistCredits, serializeArtistCredits } from "@/lib/collection-filters";
 import { formatCardDate, todayDesignDate, dateInputText, parseTypedDate } from "@/lib/card-date";
 import TypedDateField from "@/components/TypedDateField";
 import VersionManager from "@/components/VersionManager";
@@ -59,7 +60,7 @@ export default function Admin() {
   const [gameName, setGameName] = useState("");
   const [gameId, setGameId] = useState("");
   const [cardName, setCardName] = useState("");
-  const [artist, setArtist] = useState("");
+  const [artists, setArtists] = useState<string[]>([""]);
   const [modifiedByChatGPT, setModifiedByChatGPT] = useState(false);
   const [isFanCard, setIsFanCard] = useState(false);
   const [designDate, setDesignDate] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export default function Admin() {
   }
 
   function resetEditor() {
-    setEditing(null); setCardName(""); setArtist(""); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(null); setPublicationDate(""); setDescription(makeDraft()); setDesignNotes(makeDraft()); setProcess(makeDraft()); setStatus("prototype"); setImage(null);
+    setEditing(null); setCardName(""); setArtists([""]); setModifiedByChatGPT(false); setIsFanCard(false); setDesignDate(null); setPublicationDate(""); setDescription(makeDraft()); setDesignNotes(makeDraft()); setProcess(makeDraft()); setStatus("prototype"); setImage(null);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -121,7 +122,8 @@ export default function Admin() {
     setVersionCardId(card.id);
     setGameId(card.game_id ?? "");
     setCardName(card.name);
-    setArtist(card.artist ?? "");
+    const credits = splitArtistCredits(card.artist);
+    setArtists(credits.length ? credits : [""]);
     setModifiedByChatGPT(card.modified_by_chatgpt === true);
     setIsFanCard(card.is_fan_card === true);
     setDesignDate(dateInputText(card.design_date));
@@ -237,7 +239,7 @@ export default function Admin() {
       const noteBlocks = await saveContent(designNotes, prefix + "/design-notes", uploads);
       const processBlocks = await saveContent(process, prefix + "/design-process", uploads);
       const values = {
-        game_id: gameId, name: cardName.trim(), artist: artist.trim() || null, modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designIso ? { design_date: designIso || null } : {}), publication_date: publicationIso || null, description: plainText(descriptionBlocks), description_content: storedContent(descriptionBlocks), design_notes: plainText(noteBlocks), design_notes_content: storedContent(noteBlocks), process: plainText(processBlocks), process_content: storedContent(processBlocks), status, image_url
+        game_id: gameId, name: cardName.trim(), artist: serializeArtistCredits(artists), modified_by_chatgpt: modifiedByChatGPT, is_fan_card: isFanCard, ...(editing || designIso ? { design_date: designIso || null } : {}), publication_date: publicationIso || null, description: plainText(descriptionBlocks), description_content: storedContent(descriptionBlocks), design_notes: plainText(noteBlocks), design_notes_content: storedContent(noteBlocks), process: plainText(processBlocks), process_content: storedContent(processBlocks), status, image_url
       };
       const request = editing
         ? supabase.from("cards").update(values).eq("id", editing.id)
@@ -320,7 +322,15 @@ export default function Admin() {
           <label>Binder<select value={gameId} onChange={e=>setGameId(e.target.value)} required><option value="">Choose a game</option>{games.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
           <label>Card name<input ref={cardNameRef} value={cardName} onChange={e=>setCardName(e.target.value)} required/></label>
           <div className="artist-credit-editor">
-            <label>Artist (optional)<input value={artist} onChange={e=>setArtist(e.target.value)} placeholder="Artist name"/></label>
+            <div className="artist-credit-list">
+              {artists.map((name, index) => <div className="artist-credit-row" key={index}>
+                <label>{index === 0 ? "Artist (optional)" : "Artist " + (index + 1)}
+                  <input value={name} onChange={e=>setArtists(current => current.map((credit, i) => i === index ? e.target.value : credit))} placeholder="Artist name" disabled={busy !== null}/>
+                </label>
+                {artists.length > 1 && <button type="button" className="secondary remove-artist" aria-label={"Remove artist " + (index + 1)} disabled={busy !== null} onClick={() => setArtists(current => current.filter((_, i) => i !== index))}>×</button>}
+              </div>)}
+              <button type="button" className="secondary add-artist" disabled={busy !== null} onClick={() => setArtists(current => [...current, ""])}>+ Add artist</button>
+            </div>
             <label className="fan-card-check chatgpt-credit-check"><input type="checkbox" checked={modifiedByChatGPT} onChange={e=>setModifiedByChatGPT(e.target.checked)}/>Modified by ChatGPT</label>
           </div>
           <RichTextEditor key={"description-" + (editing?.id ?? "new")} label="Description" value={description} onChange={setDescription} disabled={busy !== null}/>

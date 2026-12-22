@@ -652,3 +652,60 @@ body { isolation: isolate; }
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+
+/* Compact collection filter groups and a single release date control. */
+.collection-filters .filter-check-group {
+  border: 0; margin: 0; padding: 0; min-width: 0;
+  display: grid; gap: 7px; align-self: stretch; align-content: start;
+}
+.collection-filters .filter-check-group legend {
+  color: var(--muted); font-size: 13px; padding: 0; margin-bottom: 7px;
+}
+.collection-filters .filter-check-group label {
+  display: flex; align-items: flex-start; gap: 7px; cursor: pointer;
+  min-height: 23px; color: var(--text); line-height: 1.35;
+}
+.collection-filters .filter-check-group input[type="checkbox"] {
+  flex: none; width: 16px; height: 16px; min-width: 16px;
+  padding: 0; margin: 1px 0 0; accent-color: var(--gold); cursor: pointer;
+}
+.collection-filters .release-date-filter {
+  grid-column: span 2;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: end; gap: 10px; align-self: start; min-width: 0;
+}
+.release-toggle {
+  display: flex; border: 1px solid var(--line); border-radius: 8px;
+  overflow: hidden; min-height: 45px;
+}
+.release-toggle button.game {
+  border: 0; border-radius: 0; padding: 8px 11px; font-size: 13px;
+  white-space: nowrap; flex: 1;
+}
+.release-toggle button.game + button.game { border-left: 1px solid var(--line); }
+.release-toggle button.game.active { background: #482b42; color: var(--gold); }
+.release-toggle button.game:focus-visible { outline-offset: -3px; }
+.collection-filters .reset-filters { grid-column: -2 / -1; }
+@media (max-width: 900px) {
+  .collection-filters .release-date-filter { grid-column: 1 / -1; }
+}
+@media (max-width: 450px) {
+  .collection-filters .reset-filters { grid-column: 1 / -1; }
+  .collection-filters .release-date-filter { gap: 6px; }
+  .release-toggle button.game { padding: 7px 8px; }
+}
+
+/* One editor row per artist; all individual credits remain readable on the card. */
+.artist-credit-editor { align-items: start; }
+.artist-credit-list { display: grid; gap: 9px; min-width: 0; }
+.artist-credit-row { display: flex; align-items: end; gap: 8px; min-width: 0; }
+.artist-credit-row label { flex: 1; min-width: 0; }
+.artist-credit-row input { width: 100%; min-width: 0; }
+.admin .form .remove-artist { flex: none; min-height: 43px; padding: 8px 13px; font-size: 20px; line-height: 1; }
+.admin .form .add-artist { justify-self: start; padding: 8px 12px; font-size: 13px; }
+.admin .form .chatgpt-credit-check { margin-top: 21px; }
+.artist-name-list { display: inline-flex; flex-direction: column; gap: 4px; }
+@media (max-width: 520px) {
+  .admin .form .chatgpt-credit-check { margin-top: 0; }
+}

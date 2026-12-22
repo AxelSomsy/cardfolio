@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { splitArtistCredits } from "@/lib/collection-filters";
 import { formatCardDate } from "@/lib/card-date";
 import { versionFields, type CardVersion } from "@/lib/card-version";
 import { readContent } from "@/lib/rich-text";
@@ -124,12 +125,13 @@ export default function CardPage() {
     return () => { active = false; };
   }, [params.id]);
   if (!card) return <main className="shell"><Link href="/">← Back to collection</Link><p className="muted">Loading card or card not found…</p></main>;
+  const artistCredits = splitArtistCredits(card.artist);
   const artReady = !card.image_url || loadedArt === card.image_url;
   return <main className="shell detail"><nav className="nav"><Link href="/" className="brand">CARDFOLIO<span>✦</span></Link><Link href="/">← Collection</Link></nav>
     <p className="eyebrow">{card.games?.name ?? "CARD"} · {card.status}</p><h1>{card.name}</h1>
     {card.image_url && <img className="detailArt" src={card.image_url} alt={card.name} onLoad={() => setLoadedArt(card.image_url)} onError={() => setLoadedArt(card.image_url)}/>}
     <dl className="card-credit">
-      <dt>Artist</dt><dd className="artist-credit-value"><span className={card.artist?.trim() ? "" : "muted"}>{card.artist?.trim() || "The artist hasn't been added yet."}</span>{card.modified_by_chatgpt === true && <span className="chatgpt-artwork-credit">Modified by ChatGPT</span>}</dd>
+      <dt>{artistCredits.length > 1 ? "Artists" : "Artist"}</dt><dd className="artist-credit-value">{artistCredits.length ? <span className="artist-name-list">{artistCredits.map(name => <span key={name}>{name}</span>)}</span> : <span className="muted">The artist hasn't been added yet.</span>}{card.modified_by_chatgpt === true && <span className="chatgpt-artwork-credit">Modified by ChatGPT</span>}</dd>
       <dt>Fan card</dt><dd>{card.is_fan_card === true ? "Yes" : "No"}</dd>
       <dt>Design date</dt><dd className={card.design_date ? "" : "muted"}>{card.design_date ? <time dateTime={card.design_date}>{formatCardDate(card.design_date)}</time> : "Not added yet."}</dd>
       {card.status === "published" && <><dt>Publication date</dt><dd className={card.publication_date ? "" : "muted"}>{card.publication_date ? <time dateTime={card.publication_date}>{formatCardDate(card.publication_date)}</time> : "Not added yet."}</dd></>}
