@@ -65,6 +65,22 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
     requestAnimationFrame(() => { formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); nameRef.current?.focus({ preventScroll: true }); });
   }
 
+  async function deleteVersion(version: CardVersion) {
+    if (disabled) return;
+    if (!window.confirm('Permanently delete "' + (version.version_name || "Previous version") + '"? The main card will not be deleted.')) return;
+    setSaving(true); onSavingChange(true); setFeedback(null);
+    try {
+      const { error } = await supabase.from("card_versions").delete()
+        .eq("id", version.id).eq("card_id", card.id).select("id").single();
+      if (error) throw error;
+      setVersions(previous => previous.filter(v => v.id !== version.id));
+      if (editing?.id === version.id) resetEditor();
+      setFeedback({ kind: "success", text: "Version deleted." });
+    } catch (error) {
+      setFeedback({ kind: "error", text: "Could not delete version: " + errorText(error) });
+    } finally { setSaving(false); onSavingChange(false); }
+  }
+
   async function saveVersion(e: React.FormEvent) {
     e.preventDefault();
     if (disabled || (!image && !editing?.image_url)) return;
@@ -115,6 +131,7 @@ export default function VersionManager({ card, busy, onSavingChange }: Props) {
         <div className="manage-card-thumb">{version.image_url ? <img src={version.image_url} alt={version.version_name || "Previous version"}/> : <span aria-hidden="true">✦</span>}</div>
         <div className="manage-card-text"><b>{version.version_name || "Previous version"}</b>{version.version_date && <span className="muted">{formatCardDate(version.version_date)}</span>}{version.notes && <span className="muted version-preview-notes">{version.notes}</span>}</div>
         <button type="button" className="secondary edit-action" disabled={disabled} onClick={() => editVersion(version)}>{editing?.id === version.id ? "Editing" : "Edit"}</button>
+        <button type="button" className="secondary edit-action" style={{ color: "#ff9b9b" }} disabled={disabled} aria-label={"Delete " + (version.version_name || "previous version")} onClick={() => void deleteVersion(version)}>Delete</button>
       </li>)}
     </ul> : <p className="muted">No previous versions added yet.</p>}
     <form className="form version-editor" onSubmit={saveVersion} ref={formRef}>
