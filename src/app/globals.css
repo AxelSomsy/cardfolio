@@ -633,3 +633,9 @@ body { isolation: isolate; }
 .article-language-switch button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .article-editor-language-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .article-editor-language-row p{margin:0;flex:1;min-width:170px;font-size:13px}
+
+.article-public-language-settings{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:8px}
+.article-language-options{display:flex;gap:20px;flex-wrap:wrap}
+.article-language-options label{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px}
+.article-language-options input[type="checkbox"]{width:auto;accent-color:var(--gold)}
+.article-public-language-settings p{margin:0}
