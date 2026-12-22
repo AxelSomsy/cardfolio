@@ -3,12 +3,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect,useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { articleFields,articleTitle,type Article } from "@/lib/articles";
+import { articleFields,articleTitle,localizedArticle,hasFrench,type ArticleLanguage,type Article } from "@/lib/articles";
 import ArticleMarkdown from "@/components/ArticleMarkdown";
 
 export default function PublishedArticlePage() {
   const { slug }=useParams<{slug:string}>();
   const [article,setArticle]=useState<Article|null>(null);
+  const [language,setLanguage]=useState<ArticleLanguage>("en");
+  useEffect(()=>{
+    try { if(localStorage.getItem("cardfolio-article-language")==="fr")setLanguage("fr"); } catch {}
+  },[]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   useEffect(()=>{
@@ -25,17 +29,30 @@ export default function PublishedArticlePage() {
     void load();
     return()=>{active=false};
   },[slug]);
-  useEffect(()=>{if(article)document.title=articleTitle(article)+" — Cardfolio";},[article]);
+  const canReadFrench=article?hasFrench(article):false;
+  const activeLanguage=canReadFrench?language:"en";
+  const content=article?localizedArticle(article,activeLanguage):null;
+  useEffect(()=>{if(content)document.title=articleTitle(content)+" — Cardfolio";},[content]);
+  function switchLanguage(next:ArticleLanguage){
+    setLanguage(next);
+    try { localStorage.setItem("cardfolio-article-language",next); } catch {}
+  }
   return <main className="shell article-page">
-    <nav className="article-breadcrumb" aria-label="Breadcrumb"><Link href="/articles">← All articles</Link></nav>
-    {loading?<p className="muted" role="status">Loading article…</p>:error?<p role="alert" className="notice error">{error}</p>:article&&<article>
+    <div className="article-page-tools">
+      <nav className="article-breadcrumb" aria-label={activeLanguage==="fr"?"Fil d’Ariane":"Breadcrumb"}><Link href="/articles">{activeLanguage==="fr"?"← Tous les articles":"← All articles"}</Link></nav>
+      {canReadFrench&&<div className="article-language-switch" role="group" aria-label="Article language / Langue de l’article">
+        <button type="button" lang="en" aria-pressed={activeLanguage==="en"} onClick={()=>switchLanguage("en")}>English</button>
+        <button type="button" lang="fr" aria-pressed={activeLanguage==="fr"} onClick={()=>switchLanguage("fr")}>Français</button>
+      </div>}
+    </div>
+    {loading?<p className="muted" role="status">Loading article…</p>:error?<p role="alert" className="notice error">{error}</p>:article&&content&&<article lang={activeLanguage}>
       <header className="article-heading">
-        {article.category&&<p className="eyebrow">{article.category}</p>}
-        <h1>{article.title}{article.subtitle&&<em>{article.subtitle}</em>}</h1>
-        {article.summary&&<p className="article-lede">{article.summary}</p>}
-        {article.byline&&<p className="muted">{article.byline}</p>}
+        {content.category&&<p className="eyebrow">{content.category}</p>}
+        <h1>{content.title}{content.subtitle&&<em>{content.subtitle}</em>}</h1>
+        {content.summary&&<p className="article-lede">{content.summary}</p>}
+        {content.byline&&<p className="muted">{content.byline}</p>}
       </header>
-      <div className="article-body"><ArticleMarkdown body={article.body}/></div>
+      <div className="article-body"><ArticleMarkdown body={content.body} language={activeLanguage}/></div>
     </article>}
     <footer>CARDFOLIO <span>— A game design portfolio</span></footer>
   </main>;
