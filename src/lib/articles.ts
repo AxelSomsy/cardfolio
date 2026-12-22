@@ -9,7 +9,7 @@ export type Article = ArticleFields & {
   id: string; status: ArticleStatus; created_at: string; updated_at: string; published_at: string | null;
 };
 export const articleListFields = "id,slug,title,subtitle,summary,category,byline,cover_url,status,published_at,created_at,updated_at";
-export const articleFields = articleListFields + ",body";
+export const articleFields = "id,slug,title,subtitle,summary,category,byline,cover_url,status,published_at,created_at,updated_at,body";
 export type ArticleListItem = Omit<Article, "body">;
 export const blankArticle = (): ArticleFields => ({
   slug: "", title: "", subtitle: "", summary: "", category: "", byline: "Axel Somsy", cover_url: null, body: ""
