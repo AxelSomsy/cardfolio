@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { formatCardDate } from "@/lib/card-date";
 import { versionFields, type CardVersion } from "@/lib/card-version";
 import { readContent } from "@/lib/rich-text";
+import { hadesBinderId, hadesRulesPath } from "@/lib/articles";
 
 function RevealText({ children, ready }: { children: ReactNode; ready: boolean }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -133,7 +134,7 @@ export default function CardPage() {
       <dt>Design date</dt><dd className={card.design_date ? "" : "muted"}>{card.design_date ? <time dateTime={card.design_date}>{formatCardDate(card.design_date)}</time> : "Not added yet."}</dd>
       {card.status === "published" && <><dt>Publication date</dt><dd className={card.publication_date ? "" : "muted"}>{card.publication_date ? <time dateTime={card.publication_date}>{formatCardDate(card.publication_date)}</time> : "Not added yet."}</dd></>}
     </dl>
-    <section className="detailSection"><h2>Description</h2><RichDocument key={card.id + "-description"} content={card.description_content} text={card.description} emptyText="No description yet." ready={artReady} onZoom={setEnlargedImage}/></section>
+    <section className="detailSection"><h2>Description</h2><RichDocument key={card.id + "-description"} content={card.description_content} text={card.description} emptyText="No description yet." ready={artReady} onZoom={setEnlargedImage}/>{card.game_id === hadesBinderId && <p className="related-article"><Link href={hadesRulesPath}>Read the Hades mini-game rules →</Link></p>}</section>
     <section className="detailSection"><h2>Design intent</h2><RichDocument key={card.id + "-design_notes"} content={card.design_notes_content} text={card.design_notes} emptyText="Not documented yet." ready={artReady} onZoom={setEnlargedImage}/></section>
     <section className="detailSection"><h2>Design process</h2><RichDocument key={card.id + "-process"} content={card.process_content} text={card.process} emptyText="Not documented yet." ready={artReady} onZoom={setEnlargedImage}/></section>
     <section className="detailSection">
