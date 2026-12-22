@@ -19,7 +19,7 @@ export default function PublishedArticlePage() {
     let active=true;
     setLoading(true);setError("");setArticle(null);
     async function load(){
-      const {data,error}=await supabase.from("articles").select(articleFields).eq("slug",slug).eq("status","published").maybeSingle();
+      const {data,error}=await supabase.from("article_publications").select(articleFields).eq("slug",slug).eq("status","published").maybeSingle();
       if(!active)return;
       if(error)setError("Unable to load this article. Please try refreshing.");
       else if(!data)setError("This article is not available.");
@@ -29,8 +29,9 @@ export default function PublishedArticlePage() {
     void load();
     return()=>{active=false};
   },[slug]);
-  const canReadFrench=article?hasFrench(article):false;
-  const activeLanguage=canReadFrench?language:"en";
+  const canReadFrench=!!article?.publish_fr&&hasFrench(article!);
+  const canReadEnglish=!!article?.publish_en;
+  const activeLanguage=canReadFrench&&(!canReadEnglish||language==="fr")?"fr":"en";
   const content=article?localizedArticle(article,activeLanguage):null;
   useEffect(()=>{if(content)document.title=articleTitle(content)+" — Cardfolio";},[content]);
   function switchLanguage(next:ArticleLanguage){
@@ -40,7 +41,7 @@ export default function PublishedArticlePage() {
   return <main className="shell article-page">
     <div className="article-page-tools">
       <nav className="article-breadcrumb" aria-label={activeLanguage==="fr"?"Fil d’Ariane":"Breadcrumb"}><Link href="/articles">{activeLanguage==="fr"?"← Tous les articles":"← All articles"}</Link></nav>
-      {canReadFrench&&<div className="article-language-switch" role="group" aria-label="Article language / Langue de l’article">
+      {canReadFrench&&canReadEnglish&&<div className="article-language-switch" role="group" aria-label="Article language / Langue de l’article">
         <button type="button" lang="en" aria-pressed={activeLanguage==="en"} onClick={()=>switchLanguage("en")}>English</button>
         <button type="button" lang="fr" aria-pressed={activeLanguage==="fr"} onClick={()=>switchLanguage("fr")}>Français</button>
       </div>}

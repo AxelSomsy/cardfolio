@@ -80,9 +80,11 @@ export default function ArticleAdminPage() {
     if(!isAdmin||busy)return;
     const title=form.title.trim(),slug=editing?.slug??form.slug.trim();
     if(!title||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)){setMessage({type:"error",text:"Enter a title and a valid URL slug (lowercase letters, numbers and hyphens)."});return;}
-    if(status==="published"&&!form.body.trim()){setMessage({type:"error",text:"Write some article content before publishing."});return;}
-    const hasFrenchInput=([form.title_fr,form.subtitle_fr,form.summary_fr,form.category_fr,form.byline_fr,form.body_fr]).some(value=>value.trim());
-    if(status==="published"&&hasFrenchInput&&!hasFrench(form)){setMessage({type:"error",text:"Complete the French title and content or clear the French fields before publishing."});return;}
+    if(status==="published"){
+      if(!form.publish_en&&!form.publish_fr){setMessage({type:"error",text:"Select at least one public language."});return;}
+      if(form.publish_en&&!form.body.trim()){setMessage({type:"error",text:"Write English article content before publishing English."});return;}
+      if(form.publish_fr&&!hasFrench(form)){setMessage({type:"error",text:"Complete the French title and content before publishing French."});return;}
+    }
     const cover=form.cover_url?.trim()||null;
     if(cover&&!safeArticleUrl(cover)){setMessage({type:"error",text:"The cover must be an HTTPS image URL or a path on Cardfolio."});return;}
     if(editing?.status==="published"&&status!=="published"&&!window.confirm("Remove this article from the public site? Existing links will stop opening it until it is published again."))return;
@@ -110,13 +112,13 @@ export default function ArticleAdminPage() {
       <section className="article-manager panel" aria-labelledby="manage-articles-title">
         <div className="manager-heading"><h2 id="manage-articles-title">Manage articles</h2><button type="button" disabled={busy} onClick={startNew}>+ New article</button></div>
         <div className="article-manager-filters"><label>Search articles<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Status<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">All articles</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label></div>
-        {loading?<p className="muted" role="status">Loading articles…</p>:loadingError?<p className="notice error" role="alert">{loadingError}</p>:visible.length===0?<p className="muted">No matching articles.</p>:<ul className="article-manager-list">{visible.map(a=><li key={a.id} className={editing?.id===a.id?"selected":""}><div><strong>{articleTitle(a)}</strong><span className={"article-status "+a.status}>{statusName(a.status)}</span>{hasFrench(a)&&<span className="article-status">EN / FR</span>}<p className="muted">Updated {displayArticleDate(a.updated_at)} · /articles/{a.slug}</p></div><div className="article-manager-actions">{a.status==="published"&&<Link href={articlePath(a.slug)} className="article-text-link">View ↗</Link>}<button type="button" className="secondary" disabled={busy} onClick={()=>edit(a)}>Edit</button></div></li>)}</ul>}
+        {loading?<p className="muted" role="status">Loading articles…</p>:loadingError?<p className="notice error" role="alert">{loadingError}</p>:visible.length===0?<p className="muted">No matching articles.</p>:<ul className="article-manager-list">{visible.map(a=><li key={a.id} className={editing?.id===a.id?"selected":""}><div><strong>{articleTitle(a)}</strong><span className={"article-status "+a.status}>{statusName(a.status)}</span>{a.status==="published"&&<span className="article-status">{[a.publish_en?"EN":null,a.publish_fr?"FR":null].filter(Boolean).join(" / ")} public</span>}{hasFrench(a)&&a.status!=="published"&&<span className="article-status">EN / FR</span>}<p className="muted">Updated {displayArticleDate(a.updated_at)} · /articles/{a.slug}</p></div><div className="article-manager-actions">{a.status==="published"&&<Link href={articlePath(a.slug)} className="article-text-link">View ↗</Link>}<button type="button" className="secondary" disabled={busy} onClick={()=>edit(a)}>Edit</button></div></li>)}</ul>}
       </section>
       <section ref={editorRef} className="article-editor panel">
         <div className="manager-heading"><h2>{editing?"Edit article":"New article"}</h2>{editing&&<span className={"article-status "+editing.status}>{statusName(editing.status)}</span>}</div>
         <form className="form" onSubmit={e=>{e.preventDefault();void save(editing?.status??"draft")}}>
           <fieldset disabled={busy} className="article-editor-fields">
-            <div className="article-editor-language-row"><div className="article-language-switch" role="group" aria-label="Editing language"><button type="button" aria-pressed={language==="en"} onClick={()=>setLanguage("en")}>English</button><button type="button" aria-pressed={language==="fr"} onClick={()=>setLanguage("fr")}>Français</button></div><p className="muted">{language==="en"?"English is required.":"French is optional; both title and content are required for a translation to be available."} URL and cover are shared.</p></div>
+            <div className="article-editor-language-row"><div className="article-language-switch" role="group" aria-label="Editing language"><button type="button" aria-pressed={language==="en"} onClick={()=>setLanguage("en")}>English</button><button type="button" aria-pressed={language==="fr"} onClick={()=>setLanguage("fr")}>Français</button></div><p className="muted">{language==="en"?"English title is required for article management.":"Write or preview the French translation."} URL and cover are shared.</p></div>
             <label>{language==="fr"?"Titre":"Title"}<input required={language==="en"} maxLength={200} value={content.title} onChange={e=>updateTitle(e.target.value)}/></label>
             <label>Subtitle (optional)<input maxLength={200} value={language==="fr"?form.subtitle_fr:form.subtitle} onChange={e=>updateLocalized("subtitle",e.target.value)}/></label>
             <label>URL slug<input required maxLength={100} readOnly={!!editing} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={form.slug} onChange={e=>update("slug",slugify(e.target.value))}/><span className="muted">{editing?"Locked to keep existing links working.":"/articles/"+(form.slug||"your-article")}</span></label>
@@ -141,6 +143,14 @@ export default function ArticleAdminPage() {
               </>}
             </div>
           </fieldset>
+          <div className="article-public-language-settings">
+            <strong>Public languages</strong>
+            <div className="article-language-options">
+              <label><input type="checkbox" checked={form.publish_en} disabled={busy} onChange={e=>update("publish_en",e.target.checked)}/> English</label>
+              <label><input type="checkbox" checked={form.publish_fr} disabled={busy} onChange={e=>update("publish_fr",e.target.checked)}/> Français</label>
+            </div>
+            <p className="muted">Selected languages go live when you publish or save published changes. Unselected translations remain private previews.</p>
+          </div>
           <div className="article-save-actions">
             <button type="submit" disabled={busy}>{busy?"Saving…":editing?.status==="published"?"Save published changes":editing?.status==="archived"?"Save archived article":"Save draft"}</button>
             {editing?.status!=="published"&&<button type="button" className="secondary" disabled={busy} onClick={()=>void save("published")}>Publish</button>}
